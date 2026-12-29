@@ -93,7 +93,7 @@
   setInterval(load, 300_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
-  // From stations/scenarios.py: 2016-2025 nights that pass the temperature, rain and wind rules, by month of the ride.
+  // From stations/compare.py, the (58, 8) column: 2016-2025 nights that pass the temperature, rain and wind rules, by month of the ride.
   const years = 10;
   const months = [['Jan', 0], ['Feb', 0], ['Mar', 0], ['Apr', 5], ['May', 0], ['Jun', 3], ['Jul', 1], ['Aug', 11], ['Sep', 51], ['Oct', 38], ['Nov', 10], ['Dec', 0]];
   $('months').innerHTML = `<div class="bars">${
