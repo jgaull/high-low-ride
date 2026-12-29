@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SF weather stations</title>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff8ee;color:#331631;font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:28px max(4vw,16px)}h1,h2{font:400 clamp(32px,5vw,50px)/1.05 Caprasimo,Georgia,serif;margin:0;text-wrap:balance}h2{font-size:28px;margin-top:40px}
+p{max-width:68ch;margin:12px 0}.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:20px 0 12px;font-size:14px}
+button{font:600 16px Figtree,system-ui;min-height:44px;padding:0 16px;border:2px solid #331631;background:none;color:inherit;border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:#331631;color:#fff8ee}
+button:focus-visible,.st:focus-visible{outline:3px solid #0b6b8a;outline-offset:2px}
+#map{position:relative;background:#c5dfe6;border-radius:10px;touch-action:manipulation}svg{display:block;width:100%;border-radius:10px;overflow:hidden}#tip{z-index:2}text{font-family:Figtree,system-ui;font-weight:700}
+.key{display:inline-flex;align-items:center;gap:7px}.key i{width:15px;height:15px;border-radius:50%;background:#331631}.key i.h{background:#fff8ee;border:2.5px solid #331631}.key i.o{border-radius:2px}.key i.z{width:22px;height:0;border-radius:0;border-top:3px dashed #331631;background:none}
+.ramp{width:110px;height:13px;background:linear-gradient(90deg,#fdeedb,#e8792b)}
+#tip{position:absolute;pointer-events:none;background:#331631;color:#fff8ee;padding:9px 12px;border-radius:7px;font-size:14px;line-height:1.35;width:220px}#tip b{display:block;font-size:16px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #e5d3c4}.es{color:#7a5a72}@media(max-width:600px){table{font-size:14px;min-width:500px}}.st{cursor:pointer}
+</style></head><body><main>
+<h1>The thermometers of San Francisco</h1>
+<p>Twenty public weather stations, over the squares the National Weather Service actually forecasts. The ride call would use a square’s forecast, not a station’s reading.</p>
+<div class="bar"><button id="all" aria-pressed="true">Whole city</button><button id="near" aria-pressed="false">Mission and Duboce</button></div>
+<div id="map"><svg id="svg" role="group" aria-label="Map of San Francisco weather stations"></svg><div id="tip" hidden></div></div>
+<div class="bar"><span class="key"><i></i>Home or local station</span><span class="key"><i class="o"></i>Official station</span><span class="key"><i class="h"></i>No comparable recent lows</span><span class="key"><i class="z"></i>94110</span><span class="key"><span id="lo"></span><span class="ramp"></span><span id="hi"></span> average forecast low, Dec 29 to Jan 3</span></div>
+<p>Tap any dot for details. Numbers are each station’s average low in °F over the same five nights: Dec 22, 23, 25, 26 and 27. The colors are forecasts for later nights, so compare stations with stations and squares with squares. This is winter weather; warm September nights can rank differently.</p>
+<h2>Every station</h2><p>The yearly count is nights with a low of 60° or warmer, averaged over 2016 to 2025. <b>Measured</b> counts come from the station’s own records, scaled up where days are missing. <b>Estimates</b> are for home and other stations with no long public record. They come from PRISM climate maps with squares about 2.5 miles wide, so neighbors often share a number. Where we could check them, estimates were off by up to about 2.5 nights a year.</p><div class="t"><table><thead><tr><th>Station</th><th>Area</th><th>Low last week</th><th>Nights 60°+ a year</th><th>Elevation</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p style="font-size:14px">Sources: National Weather Service station list, readings and forecast, collected Dec 28, 2026. Long-term records from NOAA, estimates from the PRISM climate group. Neighborhoods from DataSF, ZIP boundary from the US Census. Commercial networks such as Weather Underground and PurpleAir have many more home sensors that aren’t shown.</p>
+</main><script>{
+const D=/*DATA*/;const $=i=>document.getElementById(i),svg=$('svg'),tip=$('tip');
+const views={all:[-122.522,37.703,-122.352,37.838],near:[-122.458,37.728,-122.392,37.780]};let view='all';const K=Math.cos(37.76*Math.PI/180);
+const land=D.q.filter(q=>D.h.some(h=>h.r.some(r=>r.some(p=>p[0]>=Math.min(...q.r.map(a=>a[0]))&&p[0]<=Math.max(...q.r.map(a=>a[0]))&&p[1]>=Math.min(...q.r.map(a=>a[1]))&&p[1]<=Math.max(...q.r.map(a=>a[1]))))));
+const lo=Math.min(...land.map(q=>q.t)),hi=Math.max(...land.map(q=>q.t));$('lo').textContent=Math.round(lo)+'°';$('hi').textContent=Math.round(hi)+'°';
+const mix=t=>{const a=[253,238,219],b=[232,121,43],k=Math.max(0,Math.min(1,(t-lo)/(hi-lo)));return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`};
+const say=s=>`${s.t==null?(s.on?'Reporting now, but too few readings to compare':'No recent temperatures in the public feed'):s.t.toFixed(1)+'° average low'}. ${s.m!=null?`Measured ${s.m.toFixed(1)} nights a year at 60° or warmer, 2016 to 2025 (${s.c} nights in ${s.dy.toLocaleString()} days of records)`:`Estimated ${s.p} nights a year at 60° or warmer`}. Elevation ${s.e} ft.${s.note?' '+s.note+'.':''}`;
+function draw(){
+ const W=$('map').clientWidth,v=views[view],sc=W/((v[2]-v[0])*K),Hh=(v[3]-v[1])*sc;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);tip.hidden=true;
+ const X=x=>(x-v[0])*K*sc,Y=y=>(v[3]-y)*sc,P=r=>'M'+r.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')+'Z',city=D.h.map(h=>h.r.map(P).join('')).join('');
+ const f=14,used=[],fits=(x,y)=>!used.some(u=>Math.abs(u[0]-x)<42&&Math.abs(u[1]-y)<27);
+ const pins=D.s.map(s=>[X(s.x),Y(s.y)]);
+ let o=`<defs><clipPath id="c"><path d="${city}"/></clipPath></defs><path d="${city}" fill="#fdeedb"/><g clip-path="url(#c)">${D.q.map(q=>`<path d="${P(q.r)}" fill="${mix(q.t)}" stroke="#fff8ee" stroke-width="2"/>`).join('')}</g><path d="${city}" fill="none" stroke="#331631" stroke-opacity=".22"/><path d="${P(D.z)}" fill="none" stroke="#331631" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+ {const x=X(-122.4334),y=Y(37.7694);o+=`<path d="M${x} ${y-8}L${x+8} ${y}L${x} ${y+8}L${x-8} ${y}Z" fill="#0b6b8a" stroke="#fff8ee" stroke-width="2"/><text x="${x-12}" y="${y-9}" font-size="14" text-anchor="end" fill="#07495f" stroke="#fff8ee" stroke-width="3" paint-order="stroke">Duboce Park</text>`;used.push([x-8,y]);}
+ D.s.map((s,i)=>[s,i]).sort((a,b)=>b[0].o-a[0].o||(b[0].t??0)-(a[0].t??0)).forEach(([s,i])=>{const [x,y]=pins[i];if(x<0||y<0||x>W||y>Hh)return;const lab=s.t!=null&&fits(x,y)&&!pins.some((p,j)=>j!==i&&Math.abs(p[0]-x)<27&&Math.abs(p[1]-y)<18);if(lab)used.push([x,y]);const w=lab?38:13,h=lab?23:13;
+  o+=`<g class="st" tabindex="0" role="button" data-i="${i}" aria-label="${s.w}, ${s.id}. ${say(s)}"><circle cx="${x}" cy="${y}" r="20" fill="transparent"/>`+(s.t==null?(s.o?`<rect x="${x-6}" y="${y-6}" width="12" height="12"`:`<circle cx="${x}" cy="${y}" r="6"`)+` fill="#fff8ee" stroke="#331631" stroke-width="2.5"/>`:`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${s.o?2:h/2}" fill="#331631" stroke="#fff8ee" stroke-width="2"/>`+(lab?`<text x="${x}" y="${y+5}" font-size="${f}" text-anchor="middle" fill="#fff8ee">${s.t.toFixed(1)}</text>`:''))+'</g>';});
+ svg.innerHTML=o;
+}
+function show(g){const s=D.s[g.dataset.i],m=$('map').getBoundingClientRect(),c=g.firstChild.getBoundingClientRect(),x=c.left-m.left+20,y=c.top-m.top+20;
+ tip.innerHTML='<b></b><span></span>';tip.firstChild.textContent=s.w;tip.lastChild.textContent=s.id+'. '+say(s);tip.hidden=false;
+ tip.style.left=Math.max(6,Math.min(m.width-226,x-110))+'px';tip.style.top=(y>m.height/2?y-tip.offsetHeight-18:y+18)+'px';}
+for(const e of['pointerover','focusin','click'])svg.addEventListener(e,a=>{const g=a.target.closest('.st');g?show(g):tip.hidden=true});
+for(const b of['all','near'])$(b).onclick=()=>{view=b;$('all').ariaPressed=b=='all';$('near').ariaPressed=b=='near';draw()};
+$('rows').innerHTML=[...D.s].sort((a,b)=>(b.t??-1)-(a.t??-1)).map(s=>`<tr><td>${s.id}</td><td>${s.w}</td><td>${s.t==null?(s.on?'Too few readings':'No data'):s.t.toFixed(1)+'°'}</td><td>${s.m!=null?`<b>${s.m.toFixed(1)}</b> measured`:`<span class="es">about ${s.p}, estimate</span>`}</td><td>${s.e} ft</td></tr>`).join('');
+const ro=new ResizeObserver(draw);ro.observe($('map'));
+}</script></body></html>

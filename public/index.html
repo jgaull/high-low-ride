@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>High Low Ride</title>
+<meta name="description" content="A San Francisco night ride that only happens on dry, calm nights when tomorrow's low is 58° or warmer. The call is made at 8 a.m.">
+<meta name="theme-color" content="#1d2b4f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="pending">
+<header class="hero">
+  <div id="scene" aria-hidden="true"></div>
+  <p class="name">High Low Ride</p>
+  <div class="answer" aria-live="polite">
+    <h1 id="headline">Is it warm enough?</h1>
+    <p class="detail"><span id="detail">Checking the forecast for Duboce Park.</span> <a id="when" href="#ride" hidden>When is the next ride?</a></p>
+  </div>
+</header>
+<main>
+  <section class="week">
+    <h2>Seven-day forecast</h2>
+    <div id="outlook"><p>Loading the forecast.</p></div>
+    <p class="small" id="updated"></p>
+  </section>
+  <section class="ride" id="ride">
+    <h2>What is the High Low Ride?</h2>
+    <p>A San Francisco group ride that is a celebration of bicycles and warm nights in the city.</p>
+    <div class="cards">
+      <div class="fill"><b>Only if</b><p><strong>There’s a High Low</strong><a href="#what">What’s a High Low?</a></p></div>
+      <div><b>Meet</b><p><strong><a id="spot" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA">Duboce Park</a></strong>7:30 p.m., Duboce and Steiner</p></div>
+      <div><b>Roll out</b><p><strong>8 p.m.</strong>Bring lights and something to share</p></div>
+      <div><b>Social</b><p><strong>Half riding, half chillin’</strong>No rider left behind</p></div>
+      <div><b>Any day</b><p><strong>Find out at 8 a.m.</strong>If the ride’s on, we’ll let you know the day of the ride.</p></div>
+    </div>
+  </section>
+  <section class="what" id="what">
+    <h2>What is a High Low?</h2>
+    <p>One of those rare warm nights in San Francisco. You can shed one of your layers without fear of freezing in Karl’s icy grasp.</p>
+    <div class="cards">
+      <div class="fill"><b>Warm</b><p id="warm">Tomorrow’s low is 58° or warmer (a High Low)</p></div>
+      <div><b>Dry</b><p>30% chance of rain or less</p></div>
+      <div><b>Calm</b><p id="calm">Steady wind of 8 mph or less</p></div>
+    </div>
+  </section>
+  <section class="rare">
+    <div>
+      <h2>How rare is a High Low?</h2>
+      <p>It only happens about 12 nights a year. High Low season is September and October.</p>
+    </div>
+    <figure>
+      <figcaption>Average High Lows per month</figcaption>
+      <div id="months"></div>
+    </figure>
+    <p class="source">Historical averages, 2016 to 2025. Temperatures from NOAA’s downtown San Francisco weather station. Rain forecasts from the National Weather Service, archived by Iowa State University. Wind from Open-Meteo.</p>
+  </section>
+</main>
+<footer>High Low Ride, San Francisco. Bring friends.</footer>
+<script src="scene.js"></script>
+<script src="preview.js"></script><!-- REMOVE BEFORE LAUNCH, along with preview.js -->
+<script src="app.js"></script>
+</body>
+</html>

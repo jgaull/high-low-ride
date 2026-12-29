@@ -1,0 +1,11 @@
+.dev.db*
+node_modules
+.wrangler
+stations/cache
+.DS_Store
+screenshots
+# Station map data: made by stations/collect.py and build.py. Kept out because it pinpoints home weather stations.
+stations/*.json
+stations/*.geojson
+stations/*.txt
+stations/map.html

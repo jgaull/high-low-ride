@@ -1,0 +1,94 @@
+/* The sky is the answer: dawn while we wait, sunset when it's on, fog when it's off. */
+body {
+  --sky1:#31598a; --sky2:#86a9bd; --sky3:#f6cfae; --sun:#fff0cf; --glow:.45;
+  --far:#7f97a8; --near:#2f4a60; --bridge:#b9563f;
+  --h1:#c98f7c; --h2:#7f9aa6; --h3:#d6b48d; --h4:#93879c; --trim:#e9d9c6; --win:#33485c;
+  --road:#22364a; --ground:#162639; --fog:#dfe6e8; --fogup:0px; --fogo:.55;
+}
+body[data-state=on] {
+  --sky1:#1d3c6e; --sky2:#e2607a; --sky3:#ffb35c; --sun:#fff1b8; --glow:.95;
+  --far:#b85a6d; --near:#4d2549; --bridge:#e2452a;
+  --h1:#c2475a; --h2:#2f6b82; --h3:#d98543; --h4:#6c4478; --trim:#ffd3a1; --win:#ffe08a;
+  --road:#2c1a3b; --ground:#1f1230; --fog:#ffb7a0; --fogup:70px; --fogo:.35;
+}
+body[data-state=off] {
+  --sky1:#5d717e; --sky2:#8b9da6; --sky3:#ced6d6; --sun:#eef1ec; --glow:.12;
+  --far:#a3b1b6; --near:#5b6f79; --bridge:#a8786c;
+  --h1:#8d7f82; --h2:#6f858f; --h3:#a39a8c; --h4:#7b7c8a; --trim:#c5cccb; --win:#f0d9a0;
+  --road:#32444f; --ground:#22323c; --fog:#e4e9e8; --fogup:-95px; --fogo:.8;
+}
+* { box-sizing:border-box; min-width:0; }
+html { background:#162639; }
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth; } }
+body { margin:0; background:var(--ground); color:#fff6ea; font:17px/1.55 Figtree,system-ui,sans-serif; overflow-x:clip; -webkit-text-size-adjust:100%; }
+h1,h2,.name { font-family:Caprasimo,Georgia,serif; font-weight:400; line-height:1.05; margin:0; text-wrap:balance; }
+p { margin:0; }
+a { color:inherit; text-underline-offset:.18em; text-decoration-thickness:2px; }
+a:focus-visible { outline:3px solid #ffe08a; outline-offset:4px; border-radius:4px; }
+
+.hero { position:relative; height:88svh; min-height:600px; max-height:1000px; overflow:hidden; padding:max(20px,env(safe-area-inset-top)) max(6vw,20px); }
+#scene, #scene svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#when { display:inline-block; padding:4px 0; font-weight:700; }
+#when[hidden] { display:none; }
+.name, .answer { position:relative; text-shadow:0 1px 18px rgb(20 25 60 / .35); }
+.name { font-size:21px; }
+.answer { margin-top:clamp(28px,6svh,64px); max-width:680px; }
+h1 { font-size:clamp(50px,13.5vw,104px); letter-spacing:-.015em; }
+.detail { margin-top:16px; white-space:pre-line; font-size:clamp(18px,2vw,22px); line-height:1.4; font-weight:600; max-width:32ch; text-shadow:0 1px 3px rgb(20 25 60 / .5), 0 0 16px rgb(20 25 60 / .35); }
+
+.fogbank { transform:translateY(var(--fogup)); opacity:var(--fogo); }
+.drift { animation:drift 46s ease-in-out infinite alternate; }
+.drift.b { animation-duration:64s; animation-direction:alternate-reverse; }
+@keyframes drift { from { transform:translateX(-70px); } to { transform:translateX(70px); } }
+.sun { animation:sink 5s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes sink { from { transform:translateY(-90px); } }
+#riders { opacity:0; }
+[data-state=on] #riders { opacity:1; }
+.glow { opacity:var(--glow); }
+
+section, footer { padding:clamp(40px,6vw,80px) max(6vw,20px,(100% - 860px)/2); }
+h2 { font-size:clamp(33px,5vw,54px); }
+h2 + p { margin-top:14px; max-width:56ch; }
+.small { font-size:14px; margin-top:18px; }
+
+.week { padding-top:clamp(28px,4vw,48px); }
+#outlook { margin-top:20px; }
+.night { --cap:clamp(8px,1.6vw,12px); display:grid; grid-template-columns:clamp(112px,34vw,170px) minmax(0,1fr) 44px; column-gap:14px; align-items:center; }
+.day { line-height:1.3; }
+.day b { display:block; }
+.day span { font-size:clamp(13px,1.8vw,16px); font-weight:400; white-space:nowrap; }
+.day i { font-style:normal; }
+.temps { font:400 24px Caprasimo,Georgia,serif; text-align:right; }
+.track { position:relative; height:56px; display:flex; align-items:center; }
+.track i { position:absolute; left:0; height:calc(var(--cap) * 2); border-radius:0 var(--cap) var(--cap) 0; background:#7f9aa6; }
+.night.yes .track i { background:#ffc36b; }
+.track::after { content:""; position:absolute; z-index:1; inset:0 auto -1px var(--low); width:3px; margin-left:-1.5px; background:#fff6ea; box-shadow:0 0 0 2px var(--ground); clip-path:inset(0 -2px); }
+.scale .track { height:28px; } .scale .track::after { display:none; }
+.scale span { position:absolute; left:var(--low); transform:translateX(-50%); font-weight:700; font-size:14px; white-space:nowrap; }
+
+.ride { background:#ffc36b; color:#331631; }
+.what { background:#ffe3b8; color:#331631; }
+.cards { display:grid; gap:14px; margin-top:28px; }
+.cards > div { display:grid; grid-template-columns:clamp(108px,24vw,210px) minmax(0,1fr); align-items:center; gap:clamp(14px,3vw,24px); padding:20px clamp(16px,3vw,26px); border-radius:10px; border:2px solid #331631; }
+.cards .fill { background:#ffc36b; border-color:#ffc36b; }
+.ride .fill { background:#ffe3b8; border-color:#ffe3b8; }
+.cards b { white-space:nowrap; font:400 clamp(25px,5.4vw,48px)/1 Caprasimo,Georgia,serif; }
+.cards p { line-height:1.4; font-weight:600; }
+.cards strong { display:block; font-size:clamp(20px,3vw,26px); line-height:1.25; font-weight:700; }
+.cards strong ~ a { display:inline-block; padding:4px 0; }
+
+.rare { background:#b93227; color:#fff6ea; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:36px 7vw; align-items:center; }
+figure { margin:0; }
+figcaption { font-weight:700; margin-bottom:12px; }
+.source { grid-column:1 / -1; max-width:none; font-style:italic; font-size:14px; }
+.bars { display:flex; align-items:flex-end; gap:clamp(2px,.5vw,6px); height:230px; }
+.bars div { flex:1; text-align:center; font-size:clamp(13px,1.2vw,15px); font-weight:600; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+#months i { display:block; background:#ffc36b; border-radius:8px 8px 0 0; margin:4px 0 8px; min-height:3px; }
+footer { padding-block:30px; font-size:15px; border-top:1px solid rgb(255 255 255 / .18); }
+/* Bigger titles and a wider title column when there is room. */
+@media (min-width:700px) { .cards > div { grid-template-columns:6.4em minmax(0,1fr); font-size:clamp(38px,5.4vw,48px); } .cards p { font-size:17px; } }
+/* Keep the message clear of Sutro Tower. */
+@media (min-width:1000px) { .detail { max-width:min(32ch, calc(44vw - 145px)); } }
+/* The no-ride line sits above the tower, so its link can stay beside it. */
+@media (min-width:700px) { [data-state=off] .detail { max-width:none; } }
+@media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
