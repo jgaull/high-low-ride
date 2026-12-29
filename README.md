@@ -20,5 +20,4 @@ The switch at the bottom of the page shows a ride day, a no-ride day or the real
 1. `npx wrangler login`
 2. `npx wrangler d1 create high-low-ride`, then paste the ID it prints into `wrangler.jsonc`
 3. `npx wrangler d1 execute high-low-ride --remote --file schema.sql`
-4. `npx wrangler deploy`
-5. In the Cloudflare dashboard, add your domain to the `high-low-ride` Worker
+4. `npx wrangler deploy`, which also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
