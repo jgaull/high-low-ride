@@ -22,7 +22,7 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 2. `npx wrangler d1 create high-low-ride`, then paste the ID it prints into `wrangler.jsonc`
 3. `npx wrangler d1 execute high-low-ride --remote --file schema.sql`
 4. For emails, make a free [Resend](https://resend.com) account, verify `highlow.bike` there, then run `npx wrangler secret put RESEND_API_KEY` and paste a key that can only send. The sender address is at the top of `src/email.js`.
-5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Paste its site key over `PASTE_TURNSTILE_SITE_KEY` in `public/index.html`, then run `npx wrangler secret put TURNSTILE_SECRET_KEY` and paste its secret key.
+5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, then run `npx wrangler secret put TURNSTILE_SECRET_KEY` and paste its secret key.
 6. `npx wrangler deploy`, which also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
 
 If the site is already online, run step 3 again before deploying to add the subscriber table. It leaves existing data alone.
