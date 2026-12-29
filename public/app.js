@@ -170,9 +170,13 @@
       const r = await fetch('/api/subscribe', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: form.email.value, captcha }),
       });
-      if (r.ok) form.reset();
-      say(r.ok ? 'Check your inbox and confirm your address. If it’s not there, look in spam.'
-        : r.status === 400 ? 'That email address doesn’t look right.'
+      if (r.ok) {
+        // Only the message stays, so it's clear there's nothing left to fill in.
+        window.turnstile?.remove();
+        form.replaceChildren($('subscribed'));
+        return say('Check your inbox and confirm your address. If it’s not there, look in spam.');
+      }
+      say(r.status === 400 ? 'That email address doesn’t look right.'
         : r.status === 403 ? 'We couldn’t check that you’re not a robot. Try again.'
         : 'That didn’t go through. Try again in a few minutes.');
     } catch {
