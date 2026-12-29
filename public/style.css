@@ -86,6 +86,23 @@ h2 + p { margin-top:14px; max-width:56ch; }
 .scale .track { height:28px; } .scale .track::after { display:none; }
 .scale span { position:absolute; left:var(--low); transform:translateX(-50%); font-weight:700; font-size:14px; white-space:nowrap; }
 
+.signup { background:#ffe3b8; color:#331631; }
+form { margin-top:24px; max-width:560px; }
+form label { display:block; margin-bottom:6px; font-weight:700; }
+form > div { display:flex; flex-wrap:wrap; gap:10px; }
+form .cf-turnstile { margin-top:10px; }
+form :is(input, button) { min-height:52px; border:2px solid #331631; border-radius:10px; font:600 17px Figtree,system-ui,sans-serif; }
+form input { flex:1 1 220px; padding:0 16px; background:#fff; color:#331631; }
+form button { padding:0 24px; background:#331631; color:#fff; cursor:pointer; }
+form button:disabled { opacity:.6; cursor:default; }
+.signup :is(input, button):focus-visible { outline:3px solid #b93227; outline-offset:2px; }
+#subscribed { min-height:1.55em; margin-top:12px; font-weight:600; }
+/* The confirm and unsubscribe pages. */
+.plain h1 { font-size:clamp(40px,8vw,72px); }
+.plain h1 ~ p { margin-top:16px; }
+.plain form button { background:#ffc36b; color:#331631; }
+.plain button:focus-visible { outline:3px solid #fff6ea; outline-offset:2px; }
+
 .ride { background:#ffc36b; color:#331631; }
 .what { background:#ffe3b8; color:#331631; }
 .cards { display:grid; gap:14px; margin-top:28px; }

@@ -12,3 +12,11 @@ CREATE TABLE IF NOT EXISTS forecast (
   nights TEXT NOT NULL,
   fetched_at TEXT NOT NULL
 );
+-- People who want an email when the ride is on. Unsubscribing deletes the row.
+CREATE TABLE IF NOT EXISTS subscribers (
+  email TEXT PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE, -- the secret in their confirm and unsubscribe links
+  asked_at TEXT NOT NULL, -- when we last sent a confirmation email
+  confirmed_at TEXT, -- empty until they confirm; unconfirmed rows are deleted after a week
+  emailed_for TEXT -- date of the last ride we emailed them about
+);

@@ -9,4 +9,5 @@ export const RIDE = {
   rideHours: [20, 21, 22], // rain and wind are checked for 8 to 11 p.m.
   decideHour: 8, // 8 a.m.: the call is made and locked
   trustHours: 24, // if the weather service is down, a forecast this recent still counts
+  lastEmailHour: 19, // no ride emails from 7 p.m. on, it's too late to be useful
 };

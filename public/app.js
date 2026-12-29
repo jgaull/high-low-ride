@@ -157,6 +157,31 @@
   window.addEventListener('online', load);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
+  $('subscribe').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const button = form.querySelector('button');
+    const say = (text) => { $('subscribed').textContent = text; };
+    const captcha = new FormData(form).get('cf-turnstile-response');
+    if (!captcha) return say('Still checking that you’re not a robot. Try again in a few seconds.');
+    button.disabled = true;
+    say('Signing you up.');
+    try {
+      const r = await fetch('/api/subscribe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: form.email.value, captcha }),
+      });
+      if (r.ok) form.reset();
+      say(r.ok ? 'Check your inbox and confirm your address. If it’s not there, look in spam.'
+        : r.status === 400 ? 'That email address doesn’t look right.'
+        : r.status === 403 ? 'We couldn’t check that you’re not a robot. Try again.'
+        : 'That didn’t go through. Try again in a few minutes.');
+    } catch {
+      say('That didn’t go through. Check your connection and try again.');
+    }
+    window.turnstile?.reset(); // each check only works once
+    button.disabled = false;
+  });
+
   // From stations/compare.py, the (58, 8) column: 2016-2025 nights that pass the temperature, rain and wind rules, by month of the ride.
   const years = 10;
   const months = [['Jan', 0], ['Feb', 0], ['Mar', 0], ['Apr', 5], ['May', 0], ['Jun', 3], ['Jul', 1], ['Aug', 11], ['Sep', 51], ['Oct', 38], ['Nov', 10], ['Dec', 0]];
