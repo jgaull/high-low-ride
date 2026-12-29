@@ -1,5 +1,5 @@
-// REMOVE BEFORE LAUNCH: delete this file and its <script> line in index.html.
-// A switch for seeing the page on a ride day and a no-ride day. Only appears on this computer (localhost).
+// A switch for seeing the page on a ride day and a no-ride day.
+// Only dev.mjs adds it to the page. It sits outside public/, so it never goes online.
 if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   const asked = new URLSearchParams(location.search).get('preview');
   let mode = ['on', 'off', 'pending'].includes(asked) ? asked : 'live';

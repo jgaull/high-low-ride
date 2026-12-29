@@ -12,12 +12,10 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 ## Run it
 
 `npm run dev`, then open http://localhost:8787. Needs Node 24 or newer and no installs.
-The switch at the bottom of the page shows a ride day, a no-ride day or the real call. The first two use made-up weather. It only appears on localhost; `?preview=pending` shows the look before 8 a.m.
+The switch at the bottom of the page shows a ride day, a no-ride day or the real call. The first two use made-up weather. The local server adds it from `preview.js`, so it never goes online; `?preview=pending` shows the look before 8 a.m.
 `npm test` checks the lock.
 
 ## Put it online (Cloudflare)
-
-First, remove the preview switch: delete `public/preview.js` and its `<script>` line in `public/index.html`.
 
 1. `npx wrangler login`
 2. `npx wrangler d1 create high-low-ride`, then paste the ID it prints into `wrangler.jsonc`
