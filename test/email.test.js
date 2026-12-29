@@ -28,7 +28,7 @@ test('only confirmed people are emailed, once, and only on a ride day', async ()
   await decide(env, 1);
   await notify(env, at('15:00'));
   await notify(env, at('15:10'));
-  assert.deepEqual(out.map((e) => [e.to, e.subject]), [['rider@example.com', 'Tonight we ride']]);
+  assert.deepEqual(out.map((e) => [e.to, e.subject]), [['rider@example.com', 'Tonight we ride!']]);
   assert.match(out[0].headers['List-Unsubscribe'], /^<https:\/\/test\/unsubscribe\?token=/);
 });
 test('no email when the ride is off or it is too late', async () => {

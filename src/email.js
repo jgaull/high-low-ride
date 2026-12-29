@@ -2,6 +2,7 @@ import { RIDE } from './config.js';
 import { localTime } from './decide.js';
 
 const FROM = 'High Low Ride <ride@highlow.bike>';
+const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
 // Cloudflare's free plan allows 50 outside requests per run, and the forecast uses a few of them.
 const PER_RUN = 40;
@@ -22,27 +23,29 @@ async function resend(env, email, key) {
 // Local dev and tests swap in their own env.SEND, so they never send real email.
 const send = (env, email, key) => (env.SEND ?? resend)(env, email, key);
 
+// A line is a string, or { text, html } when the two versions differ.
 const layout = (lines, [label, url], foot) => ({
-  text: `${lines.join('\n\n')}\n\n${label}: ${url}\n\n${foot.text}`,
-  html: `<div style="max-width:480px;font:17px/1.5 system-ui,sans-serif;color:#331631">${lines.map((l) => `<p>${l}</p>`).join('')}<p><a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#331631;color:#fff;font-weight:700;text-decoration:none">${label}</a></p><p style="font-size:14px">${foot.html}</p></div>`,
+  text: `${lines.map((l) => l.text ?? l).join('\n\n')}\n\n${label}: ${url}\n\n${foot.text}`,
+  html: `<div style="max-width:480px;font:17px/1.5 system-ui,sans-serif;color:#331631">${lines.map((l) => `<p>${l.html ?? l}</p>`).join('')}<p><a href="${url}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#331631;color:#fff;font-weight:700;text-decoration:none">${label}</a></p><p style="font-size:14px">${foot.html}</p></div>`,
 });
 
 export function confirmEmail(env, to, token) {
   const ignore = 'If you didn’t sign up, ignore this and you won’t hear from us again.';
   return {
     from: FROM, to, subject: 'Confirm your High Low Ride emails',
-    ...layout(['You asked for an email when the High Low Ride is on. Confirm your address and you’re set.'],
+    ...layout(['You asked for an email when the High Low Ride is on. Confirm your email address to get notified for the next ride.'],
       ['Confirm my email', `${site(env)}/confirm?token=${token}`], { text: ignore, html: ignore }),
   };
 }
 
-export function rideEmail(env, to, token, decision) {
+export function rideEmail(env, to, token) {
+  const meet = (park) => `Meet up at ${park} at 7:30 p.m., at Duboce and Steiner. Roll out at 8 p.m.`;
   const stop = `${site(env)}/unsubscribe?token=${token}`;
   return {
-    from: FROM, to, subject: 'Tonight we ride',
+    from: FROM, to, subject: 'Tonight we ride!',
     ...layout([
-      `The High Low Ride is on. The low is ${Math.round(decision.low_f)}°.`,
-      'Meet up at Duboce Park at 7:30 p.m., Duboce and Steiner. Roll out at 8 p.m.',
+      'The High Low Ride is on!',
+      { text: `${meet('Duboce Park')}\nMap: ${MAP}`, html: meet(`<a href="${MAP.replaceAll('&', '&amp;')}" style="color:inherit">Duboce Park</a>`) },
       'Bring lights and something to share.',
     ], ['See the forecast', site(env)], { text: `Unsubscribe: ${stop}`, html: `<a href="${stop}">Unsubscribe</a>` }),
     headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
@@ -97,8 +100,8 @@ export async function notify(env, now = new Date()) {
 
   const { date, hour } = localTime(now);
   if (hour >= RIDE.lastEmailHour) return;
-  const decision = await env.DB.prepare('SELECT * FROM decisions WHERE date = ? AND ride = 1').bind(date).first();
-  if (!decision) return;
+  const riding = await env.DB.prepare('SELECT 1 FROM decisions WHERE date = ? AND ride = 1').bind(date).first();
+  if (!riding) return;
   const { results } = await env.DB.prepare(
     'SELECT email, token FROM subscribers WHERE confirmed_at IS NOT NULL AND (emailed_for IS NULL OR emailed_for <> ?) ORDER BY confirmed_at LIMIT ?',
   ).bind(date, PER_RUN).all();
@@ -106,7 +109,7 @@ export async function notify(env, now = new Date()) {
   const sent = [];
   for (const { email, token } of results) {
     try {
-      await send(env, rideEmail(env, email, token, decision), `ride/${date}/${token}`);
+      await send(env, rideEmail(env, email, token), `ride/${date}/${token}`);
       sent.push(token);
     } catch (e) {
       console.error('Ride email failed, will retry:', e.message);
