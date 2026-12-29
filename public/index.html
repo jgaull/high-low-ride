@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>High Low Ride</title>
 <meta name="description" content="A San Francisco night ride that only happens on dry, calm nights when tomorrow's low is 58° or warmer. The call is made at 8 a.m.">
-<meta name="theme-color" content="#1d2b4f">
+<meta name="theme-color" content="#31598a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
@@ -17,11 +17,11 @@
   <p class="name">High Low Ride</p>
   <div class="answer" aria-live="polite">
     <h1 id="headline">Is it warm enough?</h1>
-    <p class="detail"><span id="detail">Checking the forecast for Duboce Park.</span> <a id="when" href="#ride" hidden>When is the next ride?</a></p>
+    <p class="detail"><span id="detail">Checking the forecast for Duboce Park.</span> <a id="when" href="#week" hidden>When is the next ride?</a></p>
   </div>
 </header>
 <main>
-  <section class="week">
+  <section class="week" id="week">
     <h2>Seven-day forecast</h2>
     <div id="outlook"><p>Loading the forecast.</p></div>
     <p class="small" id="updated"></p>
@@ -41,7 +41,7 @@
     <h2>What is a High Low?</h2>
     <p>One of those rare warm nights in San Francisco. You can shed one of your layers without fear of freezing in Karl’s icy grasp.</p>
     <div class="cards">
-      <div class="fill"><b>Warm</b><p id="warm">Tomorrow’s low is 58° or warmer (a High Low)</p></div>
+      <div class="fill"><b>Warm</b><p id="warm">Tomorrow’s low is 58° or warmer (a high low)</p></div>
       <div><b>Dry</b><p>30% chance of rain or less</p></div>
       <div><b>Calm</b><p id="calm">Steady wind of 8 mph or less</p></div>
     </div>

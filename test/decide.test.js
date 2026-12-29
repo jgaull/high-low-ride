@@ -15,21 +15,21 @@ test('nothing is decided before 8 a.m.', async () => {
 });
 test('a ride that is on stays on when the forecast drops', async () => {
   const db = localDb();
-  await tick(db, at('15:00'), says(61));
+  await tick(db, at('14:50'), says(61));
   await tick(db, at('18:00'), says(52));
   const s = await status(db, at('18:00'));
   assert.deepEqual([s.state, s.tonight.low], ['on', 61]);
 });
 test('a ride that is off stays off when the forecast warms up', async () => {
   const db = localDb();
-  await tick(db, at('15:00'), says(55));
+  await tick(db, at('14:50'), says(55));
   await tick(db, at('18:00'), says(66));
   assert.equal((await status(db, at('18:00'))).state, 'off');
 });
 test('58 is warm enough, 57 is not', async () => {
   for (const [low, state, why] of [[58, 'on', []], [57, 'off', ['low']]]) {
     const db = localDb();
-    await tick(db, at('15:00'), says(low));
+    await tick(db, at('14:50'), says(low));
     const s = await status(db, at('15:00'));
     assert.deepEqual([s.state, s.tonight.problems], [state, why]);
   }
@@ -38,29 +38,62 @@ test('the same limits hold in February', async () => {
   const now = new Date('2027-02-10T16:00:00Z'); // 8 a.m. in winter
   for (const [low, state] of [[58, 'on'], [57, 'off']]) {
     const db = localDb();
-    await tick(db, now, async () => ({ '2027-02-10': { low, rain: 0, wind: 5 } }));
+    await tick(db, new Date('2027-02-10T15:50:00Z'), async () => ({ '2027-02-10': { low, rain: 0, wind: 5 } }));
     const s = await status(db, now);
     assert.deepEqual([s.state, s.minLow, s.maxWind], [state, 58, 8]);
   }
 });
-test('an outage at 8 is retried and never uses an old forecast', async () => {
+test('an outage at 8 uses the last forecast if it is under 24 hours old', async () => {
+  for (const [fetched, state] of [['2026-09-04T14:00:00Z', 'on'], ['2026-09-03T15:10:00Z', 'on'], ['2026-09-03T15:00:00Z', 'error']]) {
+    const db = localDb();
+    await tick(db, new Date(fetched), says(65));
+    await tick(db, at('15:00'), down);
+    assert.equal((await status(db, at('15:00'))).state, state, fetched);
+  }
+});
+test('a forecast that comes in after 8 is too late to make the call', async () => {
+  const db = localDb();
+  await tick(db, at('14:50'), down);
+  assert.equal((await status(db, at('14:50'))).state, 'pending');
+  for (const time of ['15:00', '15:10', '20:00']) {
+    await tick(db, at(time), says(65));
+    const s = await status(db, at(time));
+    assert.deepEqual([s.state, s.decidedAt], ['error', null], time);
+  }
+  // It still counts toward the next day's call.
+  await tick(db, new Date('2026-09-05T15:00:00Z'), down);
+  assert.equal((await status(db, new Date('2026-09-05T15:00:00Z'))).state, 'off');
+});
+test('a visitor right at 8 gets the call, and the next tick does not change it', async () => {
   const db = localDb();
   await tick(db, at('14:50'), says(65));
-  await tick(db, at('15:00'), down);
-  const s = await status(db, at('15:00'));
-  assert.deepEqual([s.state, s.late], ['pending', true]);
-  await tick(db, at('15:10'), says(63));
-  assert.equal((await status(db, at('15:10'))).state, 'on');
+  assert.equal((await status(db, at('15:00'))).state, 'on');
+  await tick(db, at('15:01'), says(50));
+  assert.equal((await status(db, at('15:01'))).state, 'on');
 });
-test('no forecast by noon means no ride', async () => {
+test('a partial forecast does not replace a complete one, or make it look newer', async () => {
   const db = localDb();
-  await tick(db, at('19:00'), down);
-  const s = await status(db, at('19:00'));
-  assert.deepEqual([s.state, s.tonight], ['off', null]);
+  await tick(db, new Date('2026-09-03T16:00:00Z'), says(65));
+  await tick(db, at('14:50'), says(50, 0, null));
+  const s = await status(db, at('15:00'));
+  assert.deepEqual([s.state, s.tonight.low], ['on', 65]);
+  const old = localDb();
+  await tick(old, new Date('2026-09-03T14:55:00Z'), says(65));
+  await tick(old, at('14:50'), says(50, 0, null));
+  assert.equal((await status(old, at('15:00'))).state, 'error');
+});
+test('without a forecast the error stays up all day, and the next day starts over', async () => {
+  const db = localDb();
+  for (const now of ['15:00', '19:00', '23:00'].map(at).concat(new Date('2026-09-05T06:50:00Z'))) {
+    await tick(db, now, down);
+    const s = await status(db, now);
+    assert.deepEqual([s.state, s.tonight, s.decidedAt], ['error', null, null]);
+  }
+  assert.equal((await status(db, new Date('2026-09-05T07:00:00Z'))).state, 'pending');
 });
 test('the next day starts fresh', async () => {
   const db = localDb();
-  await tick(db, at('15:00'), says(65));
+  await tick(db, at('14:50'), says(65));
   assert.equal((await status(db, new Date('2026-09-05T08:00:00Z'))).state, 'pending');
 });
 test('8 a.m. is right in summer, winter and across year end', () => {
@@ -71,22 +104,22 @@ test('8 a.m. is right in summer, winter and across year end', () => {
 test('rain above 30% or wind above 8 mph calls it off; exactly 30 and 8 are fine', async () => {
   for (const [rain, wind, state, why] of [[30, 8, 'on', []], [31, 5, 'off', ['rain']], [0, 8.1, 'off', ['wind']], [80, 20, 'off', ['rain', 'wind']]]) {
     const db = localDb();
-    await tick(db, at('15:00'), says(65, rain, wind));
+    await tick(db, at('14:50'), says(65, rain, wind));
     const s = await status(db, at('15:00'));
     assert.deepEqual([s.state, s.tonight.problems], [state, why]);
   }
 });
 test('a ride that is on stays on when rain moves into the forecast', async () => {
   const db = localDb();
-  await tick(db, at('15:00'), says(65, 10));
+  await tick(db, at('14:50'), says(65, 10));
   await tick(db, at('20:00'), says(65, 90));
   const s = await status(db, at('20:00'));
   assert.deepEqual([s.state, s.tonight.rain], ['on', 10]);
 });
-test('a missing rain or wind forecast is retried, not treated as dry', async () => {
+test('a missing rain or wind forecast is an error, not treated as dry', async () => {
   const db = localDb();
-  await tick(db, at('15:00'), says(65, null));
-  assert.equal((await status(db, at('15:00'))).state, 'pending');
+  await tick(db, at('14:50'), says(65, null));
+  assert.equal((await status(db, at('15:00'))).state, 'error');
 });
 test('nights use the next day\'s low and the worst ride hour', () => {
   const day = (d, t, evening = {}) => Array.from({ length: 24 }, (_, h) => ({

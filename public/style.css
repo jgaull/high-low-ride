@@ -1,4 +1,4 @@
-/* The sky is the answer: dawn while we wait, sunset when it's on, fog when it's off. */
+/* The sky is the answer: dawn while we wait, sunset when it's on, fog when it's off, fire when there's no forecast. */
 body {
   --sky1:#31598a; --sky2:#86a9bd; --sky3:#f6cfae; --sun:#fff0cf; --glow:.45;
   --far:#7f97a8; --near:#2f4a60; --bridge:#b9563f;
@@ -17,19 +17,25 @@ body[data-state=off] {
   --h1:#8d7f82; --h2:#6f858f; --h3:#a39a8c; --h4:#7b7c8a; --trim:#c5cccb; --win:#f0d9a0;
   --road:#32444f; --ground:#22323c; --fog:#e4e9e8; --fogup:-95px; --fogo:.8;
 }
+body[data-state=error] {
+  --sky1:#a83f07; --sky2:#cb5d0b; --sky3:#e47d1a; --sun:#ffdc94; --glow:.5;
+  --far:#a4431a; --near:#3b1613; --bridge:#7d2412;
+  --h1:#7a2f22; --h2:#4c3135; --h3:#8a4a20; --h4:#552a38; --trim:#b9703f; --win:#ffcf4a;
+  --road:#2a1312; --ground:#1d0d0d; --fog:#7a3517; --fogup:-20px; --fogo:.5;
+}
 * { box-sizing:border-box; min-width:0; }
-html { background:#162639; }
 @media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth; } }
-body { margin:0; background:var(--ground); color:#fff6ea; font:17px/1.55 Figtree,system-ui,sans-serif; overflow-x:clip; -webkit-text-size-adjust:100%; }
+/* Phones color the strip behind the clock with the page background, so it matches the top of the sky. */
+body { margin:0; background:var(--sky1); color:#fff6ea; font:17px/1.55 Figtree,system-ui,sans-serif; overflow-x:clip; -webkit-text-size-adjust:100%; }
 h1,h2,.name { font-family:Caprasimo,Georgia,serif; font-weight:400; line-height:1.05; margin:0; text-wrap:balance; }
 p { margin:0; }
+main, footer { background:var(--ground); }
 a { color:inherit; text-underline-offset:.18em; text-decoration-thickness:2px; }
 a:focus-visible { outline:3px solid #ffe08a; outline-offset:4px; border-radius:4px; }
 
 .hero { position:relative; height:88svh; min-height:600px; max-height:1000px; overflow:hidden; padding:max(20px,env(safe-area-inset-top)) max(6vw,20px); }
 #scene, #scene svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
-#when { display:inline-block; padding:4px 0; font-weight:700; }
-#when[hidden] { display:none; }
+#when { padding:4px 0; font-weight:700; }
 .name, .answer { position:relative; text-shadow:0 1px 18px rgb(20 25 60 / .35); }
 .name { font-size:21px; }
 .answer { margin-top:clamp(28px,6svh,64px); max-width:680px; }
@@ -45,6 +51,20 @@ h1 { font-size:clamp(50px,13.5vw,104px); letter-spacing:-.015em; }
 #riders { opacity:0; }
 [data-state=on] #riders { opacity:1; }
 .glow { opacity:var(--glow); }
+/* Orange all the way up with the sun high in it, so it can't pass for a sunset. */
+[data-state=error] .sun { transform:translateY(-215px); }
+.fire { display:none; }
+[data-state=error] .fire { display:inline; }
+.flame { transform-box:fill-box; transform-origin:50% 100%; }
+@keyframes flicker { from { transform:scale(1.04,.84) skewX(4deg); } 50% { transform:scale(.95,1.06) skewX(-3deg); } to { transform:scale(1,.94) skewX(-6deg); } }
+/* Puffs are solid and the group is see-through, so each plume reads as one shape. */
+.smoke { transform-box:fill-box; transform-origin:center; }
+@keyframes smoke { from { transform:scale(.5); } 55% { transform:translate(40px,-200px) scale(1.5); } to { transform:translate(110px,-340px) scale(0); } }
+[data-state=error] .flame { animation:flicker .9s ease-in-out infinite alternate; }
+[data-state=error] .smoke { animation:smoke 14.4s linear infinite; }
+[data-state=error] .ember { animation:ember 6s linear infinite; }
+.hero.away * { animation-play-state:paused !important; }
+@keyframes ember { from { transform:none; opacity:0; } 15% { opacity:1; } 60% { opacity:.8; } to { transform:translate(60px,-380px); opacity:0; } }
 
 section, footer { padding:clamp(40px,6vw,80px) max(6vw,20px,(100% - 860px)/2); }
 h2 { font-size:clamp(33px,5vw,54px); }
@@ -89,6 +109,6 @@ footer { padding-block:30px; font-size:15px; border-top:1px solid rgb(255 255 25
 @media (min-width:700px) { .cards > div { grid-template-columns:6.4em minmax(0,1fr); font-size:clamp(38px,5.4vw,48px); } .cards p { font-size:17px; } }
 /* Keep the message clear of Sutro Tower. */
 @media (min-width:1000px) { .detail { max-width:min(32ch, calc(44vw - 145px)); } }
-/* The no-ride line sits above the tower, so its link can stay beside it. */
-@media (min-width:700px) { [data-state=off] .detail { max-width:none; } }
+/* The no-ride and countdown lines sit above the tower, so they can run wide and keep their links beside them. */
+@media (min-width:700px) { [data-state=off] .detail, .answer:has(#countdown), .detail:has(#countdown) { max-width:none; } }
 @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }

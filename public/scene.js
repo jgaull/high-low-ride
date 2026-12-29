@@ -27,9 +27,10 @@
     <path stroke-width="3" d="${line(cable, 690, 1130, 5)}"/><path stroke-width="6" d="M660 ${deck}H${R}"/></g>${tower(770)}${tower(1040)}`;
 
   // Victorians step up the street with it, as they do here.
+  const w = 76, tall = (i) => [150, 172, 142, 164, 156][i % 5];
+  const eaves = (x, i) => Math.max(road(x), road(x + w)) - 10 - tall(i);
   const house = (x, i) => {
-    const w = 76, h = [150, 172, 142, 164, 156][i % 5], y = Math.max(road(x), road(x + w)) - 10;
-    const t = y - h, col = `var(--h${(i * 3 + (i >> 2)) % 4 + 1})`;
+    const h = tall(i), t = eaves(x, i), col = `var(--h${(i * 3 + (i >> 2)) % 4 + 1})`;
     const lit = (n) => ((i * 7 + n * 5) % 3 ? 1 : 0.28);
     const win = (wx, wy, ww, wh, n) => `<path fill="var(--trim)" d="M${wx - 2.5} ${wy - 3}h${ww + 5}v${wh + 6}h-${ww + 5}z"/><path fill="var(--near)" d="M${wx} ${wy}h${ww}v${wh}h-${ww}z"/><path fill="var(--win)" opacity="${lit(n)}" d="M${wx} ${wy}h${ww}v${wh}h-${ww}z"/><path fill="var(--trim)" d="M${wx} ${wy + wh / 2 - 1}h${ww}v2h-${ww}z"/>`;
     const roof = i % 3 === 1
@@ -53,6 +54,28 @@
     return s;
   };
 
+  // The city on fire, for when there's no forecast. Hidden, and not animated, the rest of the time.
+  const hill = (x) => 742 - 140 * Math.exp(-(((x - 470) / 165) ** 2)) - 98 * Math.exp(-(((x - 215) / 150) ** 2)) - 14 * Math.sin(x / 120);
+  const tongue = 'M-30 0C-40-22-22-34-25-60C-13-51-8-41-9-30C-1-48 3-70-4-94C14-77 21-55 17-36C24-42 27-50 25-62C37-43 41-20 30 0Z';
+  // Big flames flicker in layers. Small ones move as one piece, to go easy on phones.
+  const flicker = (n) => `class="flame" style="animation-duration:${0.7 + (n * 7 % 6) / 10}s;animation-delay:-${(n * 13 % 17) / 10}s"`;
+  const flame = (x, y, size, n) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(n % 2 ? -size : size).toFixed(2)} ${size.toFixed(2)})"><g ${flicker(n)}>${
+    [['#d92b0c', 1, 1], ['#ff7a12', 0.72, 0.76], ['#ffd34a', 0.42, 0.5]].map(([fill, sx, sy], k) =>
+      `<g transform="scale(${sx} ${sy})"><path ${k && size > 1 ? flicker(n + k * 5) : ''} fill="${fill}" d="${tongue}"/></g>`).join('')}</g></g>`;
+  const plume = (x, y, size, n) => Array.from({ length: 12 }, (_, k) =>
+    `<circle class="smoke" style="animation-delay:-${(k * 1.2 + (n * 0.7) % 1.2).toFixed(1)}s" cx="${x + (k * 7 + n) % 5 * 9 - 18}" cy="${y}" r="${size + (k * 5 + n * 3) % 14}"/>`).join('');
+  let hillFire = '', backFire = '', roofFire = '', smoke = '', embers = '';
+  for (let i = 0; i < 19; i++) { const x = i * 41 - 30; hillFire += flame(x, hill(x) + 8, 0.3 + (i * 7 % 5) / 11, i); }
+  for (let i = 0; i < 26; i++) {
+    const x = i * 77 - 399, t = eaves(x, i);
+    backFire += flame(x, t + 26, 1.15 + (i * 5 % 4) / 6, i + 3);
+    if (i % 4 !== 2) roofFire += flame(x + w * (0.3 + (i * 3 % 5) / 10), t + 6, 0.6 + (i * 3 % 4) / 8, i);
+    if (i % 3 !== 1) roofFire += flame(x + 25, t + 49, 0.42, i + 1);
+    if (i % 2) roofFire += flame(x + 59, t + 49, 0.3, i + 2);
+    if (i % 3 === 0) smoke += plume(x + 40, t - 30, 34, i);
+  }
+  for (let i = 0; i < 36; i++) embers += `<circle class="ember" style="animation-duration:${4 + i * 7 % 5}s;animation-delay:-${i * 11 % 9}s" cx="${i * 197 % (R - L) + L}" cy="${720 + i * 31 % 130}" r="${1.6 + i % 3 * 0.7}"/>`;
+
   document.getElementById('scene').innerHTML = `<svg viewBox="${L + 60} 0 ${R - L - 120} ${H}" preserveAspectRatio="xMidYMax slice">
     <defs>
       <linearGradient id="sky" x2="0" y2="1"><stop style="stop-color:var(--sky1)"/><stop offset=".43" style="stop-color:var(--sky2)"/><stop offset=".68" style="stop-color:var(--sky3)"/></linearGradient>
@@ -65,9 +88,12 @@
     ${bridge}
     <g class="fogbank" fill="var(--fog)"><g class="drift">${fog(700, 90)}</g></g>
     ${sutro}
-    ${land((x) => 742 - 140 * Math.exp(-(((x - 470) / 165) ** 2)) - 98 * Math.exp(-(((x - 215) / 150) ** 2)) - 14 * Math.sin(x / 120), 'var(--near)')}
+    <g class="fire">${hillFire}</g>
+    ${land(hill, 'var(--near)')}
     <g class="fogbank" fill="var(--fog)"><g class="drift b">${fog(752, 80)}</g></g>
+    <g class="fire"><g fill="#4a1d12" opacity=".42">${smoke}</g>${backFire}</g>
     ${houses}
+    <g class="fire">${roofFire}<g fill="#ffc04a">${embers}</g></g>
     ${land((x) => road(x) - 10, 'var(--trim)')}${land((x) => road(x) - 5, 'var(--road)')}
     <path d="${line((x) => road(x) + 40)}" fill="none" stroke="var(--trim)" stroke-width="3" stroke-dasharray="26 24" opacity=".5"/>
     ${land((x) => road(x) + 72 + (x - 600) * 0.004, 'var(--ground)')}
@@ -112,6 +138,8 @@
     }
   };
   draw(5.5);
+  const hero = document.querySelector('.hero');
+  new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let t = 5.5, last = 0, seen = true;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(document.querySelector('.hero'));

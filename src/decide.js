@@ -107,55 +107,81 @@ export async function fetchNights() {
   ]);
   const nights = nightsFrom(hourly.properties.periods);
   const longer = grid ? extend(nights, grid.properties) : nights;
-  // Without wind the night stays incomplete, so the call waits and tries again.
+  // Without wind the night stays incomplete, so it can't be used for the call.
   return addWind(longer, wind?.hourly ?? { time: [], wind_speed_10m: [] });
+}
+
+const readForecast = async (db) => {
+  const saved = await db.prepare('SELECT * FROM forecast WHERE id = 1').first();
+  return { nights: saved ? JSON.parse(saved.nights) : {}, fetchedAt: saved?.fetched_at ?? null };
+};
+
+// A night we can make a call on: every number is there and it was fetched recently enough.
+const usable = (night, fetchedAt, now) => complete(night) && now - new Date(night.at ?? fetchedAt) < RIDE.trustHours * 3600000;
+
+// Makes the day's call from the last forecast fetched before 8 a.m. Without a usable one there's no call and
+// no ride that day, even if a forecast comes in later. Safe to run any number of times.
+async function decide(db, now) {
+  const { date, hour } = localTime(now);
+  if (hour < RIDE.decideHour) return;
+  const { nights, fetchedAt } = await readForecast(db);
+  const night = nights[date];
+  if (!usable(night, fetchedAt, now)) return;
+  const fetched = localTime(new Date(night.at ?? fetchedAt));
+  if (fetched.date === date && fetched.hour >= RIDE.decideHour) return;
+
+  // The first decision of the day wins; every later one is ignored.
+  await db.prepare(
+    'INSERT INTO decisions (date, ride, low_f, rain_pct, wind_mph, decided_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING',
+  ).bind(date, problems(night).length ? 0 : 1, night.low, night.rain, night.wind, now.toISOString()).run();
 }
 
 // Runs every 10 minutes. Safe to run any number of times.
 export async function tick(db, now = new Date(), getNights = fetchNights) {
-  const { date, hour } = localTime(now);
-  let nights = null;
+  await decide(db, now); // before fetching, because a forecast from after 8 can't make the call
   try {
-    nights = await getNights();
+    const nights = await getNights();
+    for (const [date, night] of Object.entries(nights)) if (complete(night)) nights[date] = { ...night, at: now.toISOString() };
+    // If part of the new forecast is missing, a recent complete one for the same night is better.
+    const old = await readForecast(db);
+    for (const [date, night] of Object.entries(old.nights)) {
+      if (date >= localTime(now).date && !complete(nights[date]) && usable(night, old.fetchedAt, now)) nights[date] = { ...night, at: night.at ?? old.fetchedAt };
+    }
     await db.prepare(
       'INSERT INTO forecast (id, nights, fetched_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET nights = excluded.nights, fetched_at = excluded.fetched_at',
     ).bind(JSON.stringify(nights), now.toISOString()).run();
   } catch (e) {
     console.error('Forecast failed, will retry:', e.message);
   }
-
-  if (hour < RIDE.decideHour) return;
-  const night = nights?.[date];
-  if (!complete(night) && hour < RIDE.giveUpHour) return;
-  const ride = complete(night) && problems(night).length === 0;
-
-  // The first decision of the day wins; every later one is ignored.
-  await db.prepare(
-    'INSERT INTO decisions (date, ride, low_f, rain_pct, wind_mph, decided_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO NOTHING',
-  ).bind(date, ride ? 1 : 0, night?.low ?? null, night?.rain ?? null, night?.wind ?? null, now.toISOString()).run();
 }
 
 export async function status(db, now = new Date()) {
   const { date, hour } = localTime(now);
-  const decision = await db.prepare('SELECT * FROM decisions WHERE date = ?').bind(date).first();
-  const saved = await db.prepare('SELECT * FROM forecast WHERE id = 1').first();
-  const nights = saved ? JSON.parse(saved.nights) : {};
+  const find = () => db.prepare('SELECT * FROM decisions WHERE date = ?').bind(date).first();
+  let decision = await find();
+  if (!decision && hour >= RIDE.decideHour) {
+    // The first visitor after 8 can get here before the next tick, so make the call now.
+    await decide(db, now);
+    decision = await find();
+  }
+  const { nights, fetchedAt } = await readForecast(db);
   if (decision) nights[date] = { low: decision.low_f, rain: decision.rain_pct, wind: decision.wind_mph };
   const outlook = [];
   for (let i = 0; i < 8; i++) {
     const d = addDays(date, i);
-    if (nights[d]?.low != null) outlook.push({ date: d, ...nights[d], problems: problems(nights[d]) });
+    const { low, rain, wind } = nights[d] ?? {};
+    if (low != null) outlook.push({ date: d, low, rain, wind, problems: problems(nights[d]) });
   }
   return {
     date,
-    state: decision ? (decision.ride ? 'on' : 'off') : 'pending',
-    late: !decision && hour >= RIDE.decideHour,
+    // 'error' means there was no forecast to make the call with at 8. It lasts until midnight, with no ride.
+    state: decision ? (decision.ride ? 'on' : 'off') : hour < RIDE.decideHour ? 'pending' : 'error',
     tonight: complete(nights[date]) ? outlook[0] : null,
     minLow: RIDE.minLowF,
     maxWind: RIDE.maxWindMph,
     maxRain: RIDE.maxRainPct,
     decidedAt: decision?.decided_at ?? null,
-    forecastAt: saved?.fetched_at ?? null,
+    forecastAt: fetchedAt,
     outlook,
   };
 }

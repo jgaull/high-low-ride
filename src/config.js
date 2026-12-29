@@ -8,5 +8,5 @@ export const RIDE = {
   maxRainPct: 30, // no ride if the chance of rain is above this
   rideHours: [20, 21, 22], // rain and wind are checked for 8 to 11 p.m.
   decideHour: 8, // 8 a.m.: the call is made and locked
-  giveUpHour: 12, // no forecast by noon: call it off so nobody is left waiting
+  trustHours: 24, // if the weather service is down, a forecast this recent still counts
 };
