@@ -8,8 +8,11 @@ One change, one worktree, one branch, one pull request.
 
 ```bash
 git fetch origin
-git worktree add .claude/worktrees/<name> -b <name> origin/main
+main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+git worktree add --no-track -b <name> "$main/.claude/worktrees/<name>" origin/main
 ```
+
+`$main` is the main checkout, wherever you run this from. Never put a worktree inside another one: removing the outer one deletes the inner one and its unsaved work without a warning. `--no-track` keeps Git from suggesting a push to `main`, which would deploy.
 
 Claude Code can also make one for you. Before starting, look at the open pull requests (`gh pr list`). If one touches the same files, tell the owner, and build on its branch or wait.
 
@@ -17,7 +20,7 @@ Each worktree has its own local database. Dev servers pick a free port, so sever
 
 ## 2. Build it
 
-Follow the conventions in [CLAUDE.md](../CLAUDE.md). Add or update tests for any behavior you change. If two open branches add a migration with the same number, the second to merge renumbers its own.
+Follow the conventions in [CLAUDE.md](../CLAUDE.md). Add or update tests for any behavior you change. If two open branches add a migration with the same number, the second to merge renumbers its own, then deletes `.dev.db` in its own worktree, because the local database would run the renamed file again.
 
 ## 3. Test it by hand
 
@@ -32,7 +35,7 @@ If there's nothing to run, as with a documentation change, say so in the pull re
 
 ## 4. Open the pull request
 
-Commit, push the branch, and fill in the template. Write down what you did and what you saw, not just that it works. Include a screenshot of anything visible, or describe it if you can't attach one.
+Commit, push with `git push -u origin <name>`, and fill in the template. Never push to `main`, even if Git suggests it. Write down what you did and what you saw, not just that it works. Include a screenshot of anything visible, or describe it if you can't attach one.
 
 ## 5. Get it reviewed
 
@@ -46,4 +49,10 @@ Approval is a status called `agent-review` on one commit. Any new commit, even a
 
 Tell the owner it's ready, with the link and exactly how to try it. They try it and merge it. The merge deploys the site.
 
-Afterwards, remove your own worktree with `git worktree remove .claude/worktrees/<name>`. If Git refuses because it has uncommitted work, look at that work first; don't force it.
+Afterwards, remove your own worktree, and only yours. First run `git worktree list` and make sure no other worktree is inside it. Then, from the main checkout:
+
+```bash
+git worktree remove .claude/worktrees/<name>
+```
+
+If Git refuses because it has uncommitted work, look at that work first; don't force it.

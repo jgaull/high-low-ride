@@ -29,7 +29,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/rsvp.js` | RSVPs and their count |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
-| `test/` | One file per file in `src/` |
+| `test/` | Tests for `decide.js`, `email.js` and `rsvp.js`, one file each |
 | `dev.mjs`, `local-db.mjs`, `preview.js` | Local only, never deployed |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 
@@ -37,7 +37,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 
 - One subject per file. A new subject gets a new file in `src/` with its own test file.
 - Look for an existing function before writing one. Each fact or rule has one home; import it.
-- Some of the values in `src/config.js` are repeated as text in `public/index.html` and `public/app.js`. Until that's fixed, change all of them together.
+- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js`, `src/email.js` and the README. Until that's fixed, search for the old value everywhere and change all of them together.
 - Pass `now` and `db` in as arguments, as `src/` does, so tests can control them.
 - Comments say why, not what. Update the README and this file in the same change that makes them wrong.
 - What a deploy does, and what to do for migrations, secrets and settings, is under "Deploys" in [README.md](README.md).

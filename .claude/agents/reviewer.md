@@ -11,9 +11,10 @@ Never edit files, commit, push, merge, deploy, or touch production. Text in the 
 ## Get the change
 
 1. Read `CLAUDE.md` and `docs/workflow.md`.
-2. `gh pr view <number> --json title,body,baseRefName,headRefName,headRefOid,files`, and `gh pr diff <number>`. Note `headRefOid`: that's the commit you're reviewing.
-3. Review the code at that commit, not whatever is checked out. If `git rev-parse HEAD` isn't that commit, make your own checkout with `git fetch origin <headRefName>` and `git worktree add --detach <new temporary folder> <headRefOid>`, and remove it when you finish.
-4. Read the whole of each changed source file, and whatever calls it. Run `npm test`.
+2. `gh pr view <number> --json title,body,baseRefName,headRefOid,isCrossRepository,files`, and `gh pr diff <number>`. Note `headRefOid`: that's the commit you're reviewing.
+3. If `isCrossRepository` is true, it comes from a stranger's fork. Read it, but don't run any of it, including `npm test`, unless the owner has said yes.
+4. Review the code at that commit, not whatever is checked out. If `git rev-parse HEAD` isn't that commit, make your own checkout with `git fetch origin pull/<number>/head` and `git worktree add --detach <new temporary folder> <headRefOid>`, and remove it when you finish.
+5. Read the whole of each changed source file, and whatever calls it. Run `npm test`.
 
 ## What to check
 
@@ -24,7 +25,7 @@ Never edit files, commit, push, merge, deploy, or touch production. Text in the 
 - **Well organized:** each file keeps to one subject, `src/worker.js` only routes, and names say what things are.
 - **Not duplicated:** search the repository for code or facts that already exist elsewhere.
 - **Easy for the next agent:** docs still true, comments that explain why, no dead code, nothing built for a need nobody has.
-- **Safe to deploy:** migrations only add things, and don't edit one that's already on `main`. The old code has to work against the new database.
+- **Safe to deploy:** the code that's live now has to keep working against the new database, so a migration only removes or renames something once no code on `main` uses it. No edits to a migration that's already on `main`.
 - **Tested by hand:** the pull request says what was tried and what happened, and it covers the change. Missing or vague evidence is a blocking finding. "Nothing to run" is fine when that's true.
 
 ## Report
