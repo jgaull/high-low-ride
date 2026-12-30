@@ -8,7 +8,8 @@
     for (let x = a; x <= b; x += s) d += `${x === a ? 'M' : 'L'}${x} ${f(x).toFixed(1)}`;
     return d;
   };
-  const land = (f, fill) => `<path fill="${fill}" d="${line(f)}L${R} ${H}L${L} ${H}Z"/>`;
+  // Land runs past the bottom of the picture. Ending on it left a soft edge on every layer, and the lighter ones showed through as a thin line.
+  const land = (f, fill) => `<path fill="${fill}" d="${line(f)}L${R} ${H + 40}L${L} ${H + 40}Z"/>`;
 
   const sutro = `<g transform="translate(478 596)" fill="none" stroke="var(--near)" stroke-linecap="round">
     <path stroke-width="5" d="M-25 8L-11-78L-17-122V-172M25 8L11-78L17-122V-172M0 8V-168"/>
@@ -87,10 +88,12 @@
     ${land((x) => 668 - 34 * Math.exp(-(((x - 1150) / 130) ** 2)) - 20 * Math.sin(x / 95) ** 2 - (x < 700 ? 10 : 0), 'var(--far)')}
     ${bridge}
     <g class="fogbank" fill="var(--fog)"><g class="drift">${fog(700, 90)}</g></g>
+    <g class="roll" id="bank"></g>
     ${sutro}
     <g class="fire">${hillFire}</g>
     ${land(hill, 'var(--near)')}
     <g class="fogbank" fill="var(--fog)"><g class="drift b">${fog(752, 80)}</g></g>
+    <g class="roll" id="pour"></g>
     <g class="fire"><g fill="#4a1d12" opacity=".42">${smoke}</g>${backFire}</g>
     ${houses}
     <g class="fire">${roofFire}<g fill="#ffc04a">${embers}</g></g>
@@ -98,6 +101,45 @@
     <path d="${line((x) => road(x) + 40)}" fill="none" stroke="var(--trim)" stroke-width="3" stroke-dasharray="26 24" opacity=".5"/>
     ${land((x) => road(x) + 72 + (x - 600) * 0.004, 'var(--ground)')}
     <g id="riders"></g></svg>`;
+
+  // No-ride fog: solid two-tone puffs. A bank rolls in behind the hill, spills over the ridge, tumbles down the
+  // near side and thins to wisps at the bottom, the way it burns off below Twin Peaks.
+  const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const puffs = (id, n) => {
+    const box = document.getElementById(id);
+    box.innerHTML = '<g><circle r="1" fill="var(--fogshade)"/><circle r=".96" fill="var(--fog)"/></g>'.repeat(n);
+    return [...box.children].map((el, i) => ({ el, lit: el.lastChild, i, box }));
+  };
+  // The light side rocks as the puff turns, which is what makes it look like it's rolling.
+  const place = (p, x, y, wide, high, turn, tilt = 0) => {
+    p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${wide.toFixed(2)} ${high.toFixed(2)})`);
+    const a = -1.75 + 0.75 * Math.sin(turn);
+    p.lit.setAttribute('transform', `translate(${(0.12 * Math.cos(a)).toFixed(3)} ${(0.12 * Math.sin(a)).toFixed(3)})`);
+  };
+  const bank = puffs('bank', 84), pour = puffs('pour', 130);
+  const drawFog = (t) => {
+    for (const p of bank) {
+      // Three rows, nearest last. Each puff circles as it travels, so the top of the bank heaves.
+      const row = Math.floor(p.i / 28), k = p.i % 28, turn = t * (0.32 + rand(p.i) * 0.16) + rand(p.i + 50) * 6.28;
+      const size = 34 + rand(p.i + 9) * 22;
+      const x = (k * 76 + row * 31 + t * (7 + row * 4)) % 2128 - 460;
+      place(p, x + 16 * Math.cos(turn), 628 + row * 36 + rand(p.i + 30) * 18 + 10 * Math.sin(turn), size * 2.3, size, turn);
+    }
+    for (const p of pour) {
+      const life = t / (15 + rand(p.i) * 5) + p.i / pour.length * 7, trip = Math.floor(life), at = life - trip;
+      // A puff starting over goes to the back, behind the ones already on their way down.
+      if (p.trip !== undefined && p.trip !== trip) p.box.prepend(p.el);
+      p.trip = trip;
+      const from = -170 + rand(p.i + trip * 131) * 800, turn = at * 7 + rand(p.i + 70) * 6.28;
+      // Some stretches of the ridge spill further than others, and they trade places slowly.
+      const spill = 104 + 46 * Math.sin(from / 62 + t * 0.07) + 20 * Math.sin(from / 27 - t * 0.11);
+      const x = from + 120 * at ** 1.3 + 6 * Math.cos(turn);
+      const size = (17 + rand(p.i + 20) * 13) * Math.min(1, at * 5), thin = Math.min(1, (1 - at) * 2);
+      const tilt = Math.atan2(hill(x + 15) - hill(x - 15), 30) * 38;
+      place(p, x, hill(x) - 10 + spill * at ** 1.4 + 5 * Math.sin(turn), size * 2.1 * Math.sqrt(thin), size * thin, turn, tilt);
+    }
+  };
+  drawFog(40);
 
   // Riders: legs are solved from hip to pedal each frame, so they really pedal.
   const kit = [['#ffd34d', '#2ec4b6'], ['#ff6b4a', '#fff1d6'], ['#7fe0d4', '#ffb35c'], ['#fff1d6', '#ff5d73'], ['#ff8fb0', '#ffd34d'], ['#9ad1ff', '#ff6b4a'], ['#ffb35c', '#7fe0d4']];
@@ -141,10 +183,12 @@
   const hero = document.querySelector('.hero');
   new IntersectionObserver(([e]) => hero.classList.toggle('away', !e.isIntersecting)).observe(hero);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let t = 5.5, last = 0, seen = true;
+    let t = 5.5, fogT = 40, last = 0, seen = true;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(document.querySelector('.hero'));
     const frame = (now) => {
-      if (seen && document.body.dataset.state === 'on') { t += Math.min((now - last) / 1000, 0.05); draw(t); }
+      const step = Math.min((now - last) / 1000, 0.05), state = document.body.dataset.state;
+      if (seen && state === 'on') draw(t += step);
+      if (seen && state === 'off') drawFog(fogT += step);
       last = now;
       requestAnimationFrame(frame);
     };
