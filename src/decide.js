@@ -161,7 +161,7 @@ async function remember(db, now) {
 export async function tick(db, now = new Date(), getNights = fetchNights) {
   await decide(db, now); // before fetching, because a forecast from after 8 can't make the call
   // Also before fetching, for the same reason. A failure here must never stop the forecast or the emails.
-  await remember(db, now).catch((e) => console.error('Saving the forecast history failed, will retry:', e.message));
+  await remember(db, now).catch((e) => console.error('Saving the forecast history failed, so today’s may be missing:', e.message));
   try {
     const nights = await getNights();
     for (const [date, night] of Object.entries(nights)) if (complete(night)) nights[date] = { ...night, at: now.toISOString() };

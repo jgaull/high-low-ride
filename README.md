@@ -31,9 +31,9 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 
 ## Deploys
 
-Every push or merge to `main` goes live by itself (`.github/workflows/deploy.yml`): run the tests, apply new database migrations, deploy, then check that highlow.bike answers. If a step fails, the rest don't run and GitHub emails you. Pull requests only run the tests (`.github/workflows/tests.yml`).
+Every push or merge to `main` goes live by itself (`.github/workflows/deploy.yml`): run the tests, apply new database migrations, deploy, then check that highlow.bike answers. If a step fails, the rest don't run and GitHub emails you. Deploys run one at a time, and one that `main` has already moved past is skipped, so old code can't replace newer code. Pull requests only run the tests (`.github/workflows/tests.yml`).
 
-It needs two repository secrets on GitHub (Settings → Secrets and variables → Actions):
+It needs two secrets on GitHub, in an environment called `production` that only allows the `main` branch (Settings → Environments). Kept there, no other branch can read them:
 
 - `CLOUDFLARE_API_TOKEN`: in the Cloudflare dashboard, create a token from the “Edit Cloudflare Workers” template and add the permission Account → D1 → Edit.
 - `CLOUDFLARE_ACCOUNT_ID`: shown by `npx wrangler whoami`.
