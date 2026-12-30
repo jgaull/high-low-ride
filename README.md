@@ -29,7 +29,7 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 
 ## Deploys
 
-Every push or merge to `main` goes live by itself (`.github/workflows/deploy.yml`): run the tests, apply new database migrations, deploy, then check that highlow.bike answers. If a step fails, the rest don't run and GitHub emails you. Pull requests only run the tests.
+Every push or merge to `main` goes live by itself (`.github/workflows/deploy.yml`): run the tests, apply new database migrations, deploy, then check that highlow.bike answers. If a step fails, the rest don't run and GitHub emails you. Pull requests only run the tests (`.github/workflows/tests.yml`).
 
 It needs two repository secrets on GitHub (Settings → Secrets and variables → Actions):
 

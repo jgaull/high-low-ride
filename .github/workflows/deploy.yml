@@ -1,10 +1,9 @@
-# Pull requests run the tests. Anything that lands on main is also deployed. See "Deploys" in the README.
-name: Test and deploy
+# Deploys anything that lands on main, once the tests pass. Never runs for pull requests. See "Deploys" in the README.
+name: Deploy
 
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch: # a "Run workflow" button on GitHub, to deploy again without a new commit
 
 permissions:
@@ -12,18 +11,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm test
+    uses: ./.github/workflows/tests.yml
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' # the button can be pressed for any branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # One deploy at a time, and never stop one halfway.
