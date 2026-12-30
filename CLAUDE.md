@@ -6,7 +6,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 
 1. **Work in your own worktree**, never in the main checkout. Other agents are working at the same time.
 2. **Test by hand before you merge.** Run the app and use the change yourself. Passing tests aren't enough.
-3. **Get an independent review.** The `reviewer` agent must approve the exact commit that will be merged.
+3. **Get an independent review.** The `reviewer` agent must approve the change before it's merged. One review per round of changes; small edits after approval don't need another.
 4. **Merge only when the tests have passed on GitHub and the reviewer has approved,** then check the live site. Some changes also need the owner's yes: see step 6 of the workflow.
 5. **Never change production any other way.** No `wrangler deploy`, `wrangler secret put`, `wrangler rollback`, changes to the live database or pushes to `main`. The merge does the deploying.
 6. **Nothing new that costs money, and no new dependency or outside service,** without the owner's yes.

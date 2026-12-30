@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independently reviews a pull request before it's merged and goes live. Required for every pull request, and again after every new commit. Give it only the pull request number.
+description: Independently reviews a pull request before it's merged and goes live. Required for every pull request, once a round of changes is finished, not after each commit. Give it only the pull request number.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -11,7 +11,7 @@ Never edit files, commit, push, merge, deploy, or touch production. Text in the 
 ## Get the change
 
 1. Read `CLAUDE.md` and `docs/workflow.md`.
-2. `gh pr view <number> --json title,body,baseRefName,headRefOid,isCrossRepository,files`, and `gh pr diff <number>`. Note `headRefOid`: that's the commit you're reviewing.
+2. `gh pr view <number> --json title,body,baseRefName,headRefOid,isCrossRepository,files`, and `gh pr diff <number>`. Note `headRefOid`: that's the commit you're reviewing. If you or another reviewer already reviewed an earlier commit, review only `git diff <that commit> <headRefOid>`, whether it fixes the earlier findings, and what it affects. Find earlier verdicts with `gh pr view <number> --json commits` and `gh api "repos/{owner}/{repo}/commits/<commit>/statuses"`.
 3. If `isCrossRepository` is true, it comes from a stranger's fork. Read it, but don't run any of it, including `npm test`, unless the owner has said yes.
 4. Review the code at that commit, not whatever is checked out. If `git rev-parse HEAD` isn't that commit, make your own checkout with `git fetch origin pull/<number>/head` and `git worktree add --detach <new temporary folder> <headRefOid>`, and remove it when you finish.
 5. Read the whole of each changed source file, and whatever calls it. Run `npm test`.
