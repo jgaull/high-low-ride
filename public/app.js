@@ -26,6 +26,15 @@
     if (el && el.textContent !== countdown()) el.textContent = countdown();
   }
 
+  // From Phosphor Icons, copyright (c) 2023 Phosphor Icons. The crossed fingers are from Fluent Emoji,
+  // copyright (c) Microsoft Corporation, and drawn on a smaller grid. Both MIT License, see icons-license.txt.
+  const icons = {
+    bike: 'M168,84a32,32,0,1,0-32-32A32,32,0,0,0,168,84Zm0-40a8,8,0,1,1-8,8A8,8,0,0,1,168,44Zm36,96a40,40,0,1,0,40,40A40,40,0,0,0,204,140Zm0,56a16,16,0,1,1,16-16A16,16,0,0,1,204,196ZM54,136a42,42,0,1,0,42,42A42,42,0,0,0,54,136Zm0,60a18,18,0,1,1,18-18A18,18,0,0,1,54,196Zm134-68H152a12,12,0,0,1-8.49-3.51L120,101l-15,15,31.52,31.51A12,12,0,0,1,140,156v48a12,12,0,0,1-24,0V161L79.51,124.49a12,12,0,0,1,0-17l32-32a12,12,0,0,1,17,0L157,104h31a12,12,0,0,1,0,24Z',
+    fingers: 'M26.75 16.675a20.2 20.2 0 0 0-2.061-7.906c-.075-.157-.148-.3-.222-.45q.26-.311.55-.594a3.74 3.74 0 0 0 1.241-3.183a4 4 0 0 0-1.542-2.8l-.085-.054a3.63 3.63 0 0 0-4.615.231c-.071-.054-.137-.124-.209-.174A4.07 4.07 0 0 0 17.819 1a3.43 3.43 0 0 0-2.123.561a3.72 3.72 0 0 0-1.8 2.71A4.97 4.97 0 0 0 14.9 7.562a3.58 3.58 0 0 0-2.794-.581c-.074.014-.145.035-.218.054a4 4 0 0 0-.449.148c-.075.03-.149.058-.221.093q-.24.116-.459.265c-.04.027-.083.047-.122.075q-.266.196-.494.434c-.047.048-.088.1-.133.151s-.1.111-.15.171c-.077-.035-.15-.076-.229-.107a4 4 0 0 0-.459-.133c-.078-.02-.151-.048-.23-.063A4 4 0 0 0 8.211 8a3.69 3.69 0 0 0-3.789 3.579v2.373c0 .093.008.184.016.275v1.49l.188 5.114l.001-.003A10.25 10.25 0 0 0 15.2 31c3.849 0 8.36-2.322 10.22-5.985c1.38-2.709 1.408-5.493 1.33-8.34m-7.722 1.737h-.39c-.206-.006-.639-.021-1.547-.055a1.87 1.87 0 0 1-1.518-1.551a1.78 1.78 0 0 1 .876-2.055c2.272-.932 5.762 0 6.83 1.427a6.82 6.82 0 0 1 .7 5.716a2.72 2.72 0 0 1-.855 1.5c-.407-.067-1.468-1.527-2.2-3.664l-.07-.158a1.96 1.96 0 0 0-1.826-1.16m-2.693-9.054A22 22 0 0 1 18.28 12c.078.131.13.234.188.344q-.343.008-.736.038q-.556.048-1.1.182v-1.678c0-.524-.102-1.042-.297-1.528m7.231-5.974l.085.054c.364.37.584.856.623 1.373a1.79 1.79 0 0 1-.634 1.464c-.062.058-.126.131-.188.194l-.089-.149a21 21 0 0 0-.439-.683c-.054-.08-.1-.142-.127-.185l-.021-.03q-.568-1.096-1.321-2.074a1.6 1.6 0 0 1 2.111.036M17.67 3c.365.042.713.18 1.007.4a8.4 8.4 0 0 1 2.373 3.03q.034.066.078.126v.007l.026.037l.106.154c.093.138.229.346.394.613q.672 1.096 1.221 2.257a20 20 0 0 1 1.631 4.93a7.7 7.7 0 0 0-3.778-1.92A6.4 6.4 0 0 0 20 10.971A27.3 27.3 0 0 0 17.214 7.3c-1.2-1.381-1.39-2.287-1.333-2.8a1.73 1.73 0 0 1 .892-1.243c.262-.184.578-.275.897-.257m-3.042 7.889v2.761c-.492.47-.84 1.07-1.006 1.731a1.66 1.66 0 0 1-.808.231a1.81 1.81 0 0 1-1.59-1.043a3 3 0 0 1-.224-.991c0-.593.017-1.145.033-1.647c.013-.439.026-.842.026-1.2q0-.253.051-.5c.012-.035.019-.072.032-.106a2 2 0 0 1 .321-.544q.138-.173.313-.307c.016-.012.029-.028.045-.039a1.8 1.8 0 0 1 .528-.25q.227-.071.465-.076a1.9 1.9 0 0 1 1.814 1.977zm-8.206.693A1.693 1.693 0 0 1 8.211 10q.186 0 .369.035c.04.007.076.021.115.031q.114.026.224.065q.063.027.123.058l.024.012a4 4 0 0 0-.066.685v2.743c0 .029.008.056.008.085c.026.502.127.998.3 1.47a1.9 1.9 0 0 1-1.1.347a1.693 1.693 0 0 1-1.789-1.579zM15.2 29a8.254 8.254 0 0 1-8.579-8.243l-.133-3.635a3.89 3.89 0 0 0 4.023-.333a3.55 3.55 0 0 0 3.182.7a4.16 4.16 0 0 0 1.407 2.134a7.9 7.9 0 0 0-2.756 1.739a1.002 1.002 0 0 0 1.433 1.4a6.7 6.7 0 0 1 2.844-1.549a9.8 9.8 0 0 1 2.559-.408c.536 1.433 1.818 4.275 3.614 4.567A10.35 10.35 0 0 1 15.2 29',
+    rain: 'M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM231.87,87.55a76,76,0,0,0-151.78.73A8.18,8.18,0,0,1,72,96l-.6,0A8.14,8.14,0,0,1,64,87.39a92.48,92.48,0,0,1,2.33-16.51,4,4,0,0,0-5-4.78A52.09,52.09,0,0,0,24,116.36C24.2,145.07,48.12,168,76.84,168h36.21L89.34,203.56a8,8,0,0,0,13.32,8.88L132.28,168H156A76.08,76.08,0,0,0,231.87,87.55Z',
+    wind: 'M24,104a12,12,0,0,1,0-24h96a12,12,0,0,0,0-24,15.07,15.07,0,0,0-10.26,4.45,12,12,0,0,1-17-16.9A39.34,39.34,0,0,1,120,32a36,36,0,0,1,0,72ZM208,68a39.34,39.34,0,0,0-27.3,11.55,12,12,0,0,0,17,16.9A15.07,15.07,0,0,1,208,92a12,12,0,0,1,0,24H32a12,12,0,0,0,0,24H208a36,36,0,0,0,0-72Zm-56,84H40a12,12,0,0,0,0,24H152a12,12,0,0,1,0,24,15.11,15.11,0,0,1-10.27-4.45,12,12,0,1,0-17,16.9A39.34,39.34,0,0,0,152,224a36,36,0,0,0,0-72Z',
+  };
+
   function words(s) {
     if (s.state === 'on') return ['Tonight we ride', 'Meet up at Duboce Park, 7:30 p.m.\nRoll out at 8 p.m.'];
     if (s.state === 'off') return ['Not tonight', 'There’s no High Low ride tonight.'];
@@ -84,10 +93,10 @@
     // A note only appears when it's warm enough. Rain outranks wind.
     const note = (n, tonight) => {
       if (n.problems.includes('low')) return null;
-      if (n.problems.includes('rain')) return ['🌧️', 'Rainy'];
-      if (n.problems.includes('wind')) return ['💨', 'Windy'];
+      if (n.problems.includes('rain')) return ['rain', 'Rainy'];
+      if (n.problems.includes('wind')) return ['wind', 'Windy'];
       if (tonight && s.state === 'error') return null; // too late for tonight
-      return tonight && s.state === 'on' ? ['🚴', 'We are riding!'] : ['🤞', '<a href="#what">High Low</a> possible'];
+      return tonight && s.state === 'on' ? ['bike', 'We are riding!'] : ['fingers', '<a href="#what">High Low</a> possible'];
     };
     // Bars run from 40° to 70°.
     const across = (t) => `${Math.max(3, Math.min(100, ((t - 40) / 30) * 100))}%`;
@@ -102,11 +111,13 @@
       const tonight = i === 0 && n.date === s.date;
       const text = note(n, tonight);
       const row = make(`night${n.problems.length ? '' : ' yes'}`, '<div class="day"><b></b></div><div class="track"><i></i></div><b class="temps"></b>');
-      row.querySelector('.day b').textContent = tonight ? 'Tonight' : weekday(n.date);
-      // The straight part of the bar ends at the temperature; the round cap goes past it.
+      // Phones show "Thu", to leave more room for the bar.
+      const name = tonight ? 'Tonight' : weekday(n.date);
+      row.querySelector('.day b').innerHTML = tonight ? name : `${name.slice(0, 3)}<span>${name.slice(3)}</span>`;
+      // The straight part of the bar ends at the temperature; the rounded end goes past it.
       row.querySelector('.track i').style.width = `calc(${across(n.low)} + var(--cap))`;
       row.querySelector('.temps').textContent = deg(n.low);
-      if (text) row.querySelector('.day').insertAdjacentHTML('beforeend', `<span><i aria-hidden="true">${text[0]}</i> ${text[1]}</span>`);
+      if (text) row.querySelector('.track').insertAdjacentHTML('beforeend', `<span class="note"><svg viewBox="0 0 ${text[0] === 'fingers' ? '32 32' : '256 256'}" aria-hidden="true"><path d="${icons[text[0]]}"></path></svg> <span>${text[1]}</span></span>`);
       if (i) return [row];
       const scale = make('night scale', `<div></div><div class="track"><span>${s.minLow}°</span></div>`);
       return [scale, row];
