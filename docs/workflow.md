@@ -58,7 +58,8 @@ Some changes also need the owner's yes, in their own words, for that change:
 
 - Deleting or rewriting saved data, or removing a table or column.
 - Anything that adds a cost, a dependency, an outside service or a secret.
-- Changes to these rules or what enforces them: `CLAUDE.md`, this file, `.claude/`, `.github/`, or the repository's settings.
+- `wrangler.jsonc`, which sets the domain, the live database and the schedule. Local testing doesn't cover it.
+- Changes to these rules or what enforces them: the Rules in `CLAUDE.md`, this file, `.claude/agents/`, `.github/`, or the repository's settings. The rest of `CLAUDE.md` is yours to keep up to date.
 
 Check, then merge the exact commit that was reviewed:
 
@@ -67,13 +68,25 @@ gh pr checks <number>
 gh pr merge <number> --merge --match-head-commit <full commit ID>
 ```
 
-If GitHub refuses, find out why. Never use `--admin` or any other way around it.
+`gh pr checks` doesn't mention a missing review, so look for `agent-review` yourself. If GitHub refuses the merge, find out why. Never use `--admin` or any other way around it.
+
+If the tests are still queued after 30 minutes, tell the owner and stop there. Don't merge without them.
 
 ## 7. Check that it's live
 
-Watch the Deploy run (`gh run list --workflow deploy.yml --limit 1`, then `gh run watch <id>`). When it's done, open https://highlow.bike and look at what you changed. Don't sign up, RSVP or send anything there: those are real riders and real emails.
+Watch the deploy of your own merge, not just the newest one, which may be another agent's:
 
-If the deploy failed or the site is broken, tell the owner right away and open a pull request that reverts the change. It follows the same steps.
+```bash
+gh pr view <number> --json mergeCommit --jq .mergeCommit.oid
+gh run list --workflow deploy.yml --commit <that ID>
+gh run watch <run ID> --exit-status
+```
+
+The run can take a minute to appear. If yours was cancelled, or warns that `main` has moved on, that isn't a failure: a newer deploy includes your change, so watch that one instead.
+
+When it's done, open https://highlow.bike and look at what you changed. Don't sign up, RSVP or send anything there: those are real riders and real emails.
+
+If the deploy failed or the site is broken, tell the owner right away. If the site is broken, include that running `npx wrangler rollback` themselves is the fastest fix. Then open a pull request that reverts the change, following the same steps. Keep any migration file it added, because that has already run.
 
 If all is well, tell the owner in a few plain sentences what went live and where to see it.
 
