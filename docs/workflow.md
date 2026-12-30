@@ -41,13 +41,41 @@ Commit, push with `git push -u origin <name>`, and fill in the template. Never p
 
 Start the `reviewer` agent ([.claude/agents/reviewer.md](../.claude/agents/reviewer.md)) with the pull request number and nothing else. Don't explain or defend the change: a reviewer who hears your reasoning tends to agree with it.
 
-Fix what it finds, test again, push, and have it review again. If you think a finding is wrong, say why in the pull request and let the owner decide. Never set the `agent-review` status yourself.
+Fix what it finds, test again, push, and have it review again. If you think a finding is wrong, say why in the pull request and ask the owner to decide. Don't merge in the meantime. Never set the `agent-review` status yourself.
 
 Approval is a status called `agent-review` on one commit. Any new commit, even a small one, needs a new review.
 
-## 6. Hand it to the owner
+## 6. Merge it
 
-Tell the owner it's ready, with the link and exactly how to try it. They try it and merge it. The merge deploys the site.
+Merging puts the change live, so all of these must be true at the same time:
+
+- The tests have **passed** on GitHub for the latest commit. Queued, skipped or missing isn't passed, and passing on your computer doesn't replace it.
+- `agent-review` is `success` on that same commit.
+- The branch has everything that's on `main`. If `main` has moved, merge it into your branch, test again and get a new review.
+- The pull request goes into `main`. If it builds on another one, that one merges first.
+
+Some changes also need the owner's yes, in their own words, for that change:
+
+- Deleting or rewriting saved data, or removing a table or column.
+- Anything that adds a cost, a dependency, an outside service or a secret.
+- Changes to these rules or what enforces them: `CLAUDE.md`, this file, `.claude/`, `.github/`, or the repository's settings.
+
+Check, then merge the exact commit that was reviewed:
+
+```bash
+gh pr checks <number>
+gh pr merge <number> --merge --match-head-commit <full commit ID>
+```
+
+If GitHub refuses, find out why. Never use `--admin` or any other way around it.
+
+## 7. Check that it's live
+
+Watch the Deploy run (`gh run list --workflow deploy.yml --limit 1`, then `gh run watch <id>`). When it's done, open https://highlow.bike and look at what you changed. Don't sign up, RSVP or send anything there: those are real riders and real emails.
+
+If the deploy failed or the site is broken, tell the owner right away and open a pull request that reverts the change. It follows the same steps.
+
+If all is well, tell the owner in a few plain sentences what went live and where to see it.
 
 Afterwards, remove your own worktree, and only yours. First run `git worktree list` and make sure no other worktree is inside it. Then, from the main checkout:
 

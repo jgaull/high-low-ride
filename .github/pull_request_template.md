@@ -12,8 +12,8 @@
 
 ## Before merging
 
-<!-- Migrations, secrets or settings the owner needs to know about. "Nothing" if nothing. -->
+<!-- Migrations, secrets or settings it depends on. If it needs the owner's yes (step 6 of docs/workflow.md), say so. "Nothing" if nothing. -->
 
-## How to try it
+## Where to see it
 
-<!-- The steps for the owner to see it for themselves. -->
+<!-- Once it's live, where the owner can see it. -->
