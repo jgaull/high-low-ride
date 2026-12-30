@@ -33,14 +33,24 @@
     return ['Will we ride?', `We’ll let you know in ${countdown()}, at 8\u00a0a.m.`];
   }
 
-  function paint(state) {
-    document.body.dataset.state = state;
+  // While we wait, or when there's no ride, the background shows tonight's forecast: the ride hours' rain and
+  // wind, and tomorrow's low. Rain outranks the rest. Without a full forecast, waiting looks nice and no ride looks foggy.
+  function sky(s) {
+    if (s.state === 'on') return 'sunset';
+    if (s.state === 'error') return 'fire';
+    if (s.tonight?.problems.includes('rain')) return 'rain';
+    return s.state === 'off' || s.tonight?.problems.length ? 'fog' : 'dawn';
+  }
+
+  function paint(s) {
+    document.body.dataset.state = s.state;
+    document.body.dataset.sky = sky(s);
     // Browsers that use theme-color for their top bar get the top of the sky too.
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--sky1').trim();
   }
 
   function show(s) {
-    paint(s.state);
+    paint(s);
     callAt = s.callAt;
     tick();
     const waiting = s.state === 'pending';
@@ -122,7 +132,7 @@
   function expire() {
     if (!last || lastPeriod === period()) return;
     last = null;
-    paint('pending');
+    paint({ state: 'pending' });
     $('headline').textContent = 'Is it warm enough?';
     $('detail').textContent = 'Checking the forecast for Duboce Park.';
     $('when').hidden = true;

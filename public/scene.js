@@ -77,6 +77,26 @@
   }
   for (let i = 0; i < 36; i++) embers += `<circle class="ember" style="animation-duration:${4 + i * 7 % 5}s;animation-delay:-${i * 11 % 9}s" cx="${i * 197 % (R - L) + L}" cy="${720 + i * 31 % 130}" r="${1.6 + i % 3 * 0.7}"/>`;
 
+  // Rain, for a wet forecast. Hidden, and not animated, the rest of the time. Its size has to match the rain keyframes in style.css.
+  const sheet = (n, long, seed) => {
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const x = L + (i * 0.618034 % 1) * (R - L + 280), y = (i * 0.754878 + seed) % 1 * 500, l = long * (0.7 + (i * 7 % 5) / 8);
+      for (let k = -1; k < 3; k++) d += `M${(x - k * 90).toFixed(1)} ${(y + k * 500).toFixed(1)}l${(-l * 0.18).toFixed(1)} ${l.toFixed(1)}`;
+    }
+    return d;
+  };
+  const cloud = (y, r, n) => {
+    let s = `<path d="M-460 -60H1660V${y}H-460Z"/>`;
+    for (let i = 0; i < 20; i++) s += `<ellipse cx="${i * 108 - 440 + n * 47}" cy="${y + (i * 5 + n) % 4 * 9 - 12}" rx="${r + (i * 3 + n) % 4 * 20}" ry="${34 + (i * 7 + n) % 5 * 8}"/>`;
+    return s;
+  };
+  let splashes = '';
+  for (let i = 0; i < 44; i++) {
+    const x = L + 60 + i * 0.618034 % 1 * (R - L - 120), y = road(x) + 8 + i * 17 % 60;
+    splashes += `<ellipse class="splash" style="animation-delay:-${(i * 0.37 % 1.1).toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${10 + i % 3 * 3}" ry="${3 + i % 3}"/>`;
+  }
+
   document.getElementById('scene').innerHTML = `<svg viewBox="${L + 60} 0 ${R - L - 120} ${H}" preserveAspectRatio="xMidYMax slice">
     <defs>
       <linearGradient id="sky" x2="0" y2="1"><stop style="stop-color:var(--sky1)"/><stop offset=".43" style="stop-color:var(--sky2)"/><stop offset=".68" style="stop-color:var(--sky3)"/></linearGradient>
@@ -85,6 +105,7 @@
     </defs>
     <rect x="${L}" width="${R - L}" height="${H}" fill="url(#sky)"/>
     <g class="sun"><circle class="glow" cx="630" cy="610" r="330" fill="url(#halo)"/><circle cx="630" cy="610" r="66" fill="var(--sun)"/></g>
+    <g class="rain"><g class="drift" fill="var(--cloud)">${cloud(270, 96, 1)}</g><g class="drift b" fill="var(--sky1)">${cloud(150, 90, 2)}</g></g>
     ${land((x) => 668 - 34 * Math.exp(-(((x - 1150) / 130) ** 2)) - 20 * Math.sin(x / 95) ** 2 - (x < 700 ? 10 : 0), 'var(--far)')}
     ${bridge}
     <g class="fogbank" fill="var(--fog)"><g class="drift">${fog(700, 90)}</g></g>
@@ -95,14 +116,16 @@
     <g class="fogbank" fill="var(--fog)"><g class="drift b">${fog(752, 80)}</g></g>
     <g class="roll" id="pour"></g>
     <g class="fire"><g fill="#4a1d12" opacity=".42">${smoke}</g>${backFire}</g>
+    <g class="rain"><path class="sheet b" d="${sheet(90, 30, 0.3)}" fill="none" stroke="#c9d8e0" stroke-width="1.6" stroke-linecap="round" opacity=".4"/></g>
     ${houses}
     <g class="fire">${roofFire}<g fill="#ffc04a">${embers}</g></g>
     ${land((x) => road(x) - 10, 'var(--trim)')}${land((x) => road(x) - 5, 'var(--road)')}
     <path d="${line((x) => road(x) + 40)}" fill="none" stroke="var(--trim)" stroke-width="3" stroke-dasharray="26 24" opacity=".5"/>
     ${land((x) => road(x) + 72 + (x - 600) * 0.004, 'var(--ground)')}
+    <g class="rain"><g fill="none" stroke="#c9d8e0" stroke-width="1.6">${splashes}</g><path class="sheet" d="${sheet(80, 52, 0.1)}" fill="none" stroke="#dce8ee" stroke-width="2.4" stroke-linecap="round" opacity=".5"/></g>
     <g id="riders"></g></svg>`;
 
-  // No-ride fog: solid two-tone puffs. A bank rolls in behind the hill, spills over the ridge, tumbles down the
+  // Fog for a cold or windy forecast: solid two-tone puffs. A bank rolls in behind the hill, spills over the ridge, tumbles down the
   // near side and thins to wisps at the bottom, the way it burns off below Twin Peaks.
   const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
   const puffs = (id, n) => {
@@ -186,9 +209,9 @@
     let t = 5.5, fogT = 40, last = 0, seen = true;
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(document.querySelector('.hero'));
     const frame = (now) => {
-      const step = Math.min((now - last) / 1000, 0.05), state = document.body.dataset.state;
-      if (seen && state === 'on') draw(t += step);
-      if (seen && state === 'off') drawFog(fogT += step);
+      const step = Math.min((now - last) / 1000, 0.05), sky = document.body.dataset.sky;
+      if (seen && sky === 'sunset') draw(t += step);
+      if (seen && sky === 'fog') drawFog(fogT += step);
       last = now;
       requestAnimationFrame(frame);
     };

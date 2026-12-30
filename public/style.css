@@ -1,23 +1,30 @@
-/* The sky is the answer: dawn while we wait, sunset when it's on, fog when it's off, fire when there's no forecast. */
+/* Sunset when the ride is on, fire when there's no forecast. While we wait, or when it's off, the sky is tonight's
+   forecast: rain, fog when it's too cold or windy, or dawn when it looks nice. app.js picks it. */
 body {
   --sky1:#31598a; --sky2:#86a9bd; --sky3:#f6cfae; --sun:#fff0cf; --glow:.45;
   --far:#7f97a8; --near:#2f4a60; --bridge:#b9563f;
   --h1:#c98f7c; --h2:#7f9aa6; --h3:#d6b48d; --h4:#93879c; --trim:#e9d9c6; --win:#33485c;
   --road:#22364a; --ground:#162639; --fog:#dfe6e8; --fogup:0px; --fogo:.55;
 }
-body[data-state=on] {
+body[data-sky=sunset] {
   --sky1:#1d3c6e; --sky2:#e2607a; --sky3:#ffb35c; --sun:#fff1b8; --glow:.95;
   --far:#b85a6d; --near:#4d2549; --bridge:#e2452a;
   --h1:#c2475a; --h2:#2f6b82; --h3:#d98543; --h4:#6c4478; --trim:#ffd3a1; --win:#ffe08a;
   --road:#2c1a3b; --ground:#1f1230; --fog:#ffb7a0; --fogup:70px; --fogo:.35;
 }
-body[data-state=off] {
+body[data-sky=fog] {
   --sky1:#5d717e; --sky2:#8b9da6; --sky3:#ced6d6; --sun:#eef1ec; --glow:.12;
   --far:#a3b1b6; --near:#5b6f79; --bridge:#a8786c;
   --h1:#8d7f82; --h2:#6f858f; --h3:#a39a8c; --h4:#7b7c8a; --trim:#c5cccb; --win:#f0d9a0;
   --road:#32444f; --ground:#22323c; --fog:#e4e9e8; --fogshade:#cdd7d9;
 }
-body[data-state=error] {
+body[data-sky=rain] {
+  --sky1:#2b3a4d; --sky2:#4d6173; --sky3:#8598a3; --sun:#c9d3d6; --glow:0;
+  --far:#64798a; --near:#2b3f50; --bridge:#8c4f45;
+  --h1:#805a61; --h2:#4b6a7b; --h3:#8f785f; --h4:#5f5a74; --trim:#aeb9bd; --win:#ffd98a;
+  --road:#1f2f3e; --ground:#152230; --fog:#a9b7bf; --fogo:.3; --cloud:#3a4c5f;
+}
+body[data-sky=fire] {
   --sky1:#a83f07; --sky2:#cb5d0b; --sky3:#e47d1a; --sun:#ffdc94; --glow:.5;
   --far:#a4431a; --near:#3b1613; --bridge:#7d2412;
   --h1:#7a2f22; --h2:#4c3135; --h3:#8a4a20; --h4:#552a38; --trim:#b9703f; --win:#ffcf4a;
@@ -50,26 +57,35 @@ h1 { font-size:clamp(50px,13.5vw,104px); letter-spacing:-.015em; }
 @keyframes drift { from { transform:translateX(-70px); } to { transform:translateX(70px); } }
 /* A no-ride night swaps the drifting banks for fog that pours over the hill. scene.js moves it. */
 .roll { display:none; }
-[data-state=off] .roll { display:inline; }
-[data-state=off] .fogbank { display:none; }
+[data-sky=fog] .roll { display:inline; }
+[data-sky=fog] .fogbank { display:none; }
 #bank { opacity:.88; }
+/* Each sheet of rain repeats every 500 units down and 90 across, so sliding it by one repeat loops without a jump. */
+.rain { display:none; }
+[data-sky=rain] .rain { display:inline; }
+[data-sky=rain] .sun { display:none; }
+.sheet { animation:rain .85s linear infinite; }
+.sheet.b { animation-duration:1.25s; }
+@keyframes rain { to { transform:translate(-90px,500px); } }
+.splash { transform-box:fill-box; transform-origin:center; animation:splash 1.1s ease-out infinite; }
+@keyframes splash { from { transform:scale(.1); opacity:.9; } to { transform:scale(1); opacity:0; } }
 .sun { animation:sink 5s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes sink { from { transform:translateY(-90px); } }
 #riders { opacity:0; }
-[data-state=on] #riders { opacity:1; }
+[data-sky=sunset] #riders { opacity:1; }
 .glow { opacity:var(--glow); }
 /* Orange all the way up with the sun high in it, so it can't pass for a sunset. */
-[data-state=error] .sun { transform:translateY(-215px); }
+[data-sky=fire] .sun { transform:translateY(-215px); }
 .fire { display:none; }
-[data-state=error] .fire { display:inline; }
+[data-sky=fire] .fire { display:inline; }
 .flame { transform-box:fill-box; transform-origin:50% 100%; }
 @keyframes flicker { from { transform:scale(1.04,.84) skewX(4deg); } 50% { transform:scale(.95,1.06) skewX(-3deg); } to { transform:scale(1,.94) skewX(-6deg); } }
 /* Puffs are solid and the group is see-through, so each plume reads as one shape. */
 .smoke { transform-box:fill-box; transform-origin:center; }
 @keyframes smoke { from { transform:scale(.5); } 55% { transform:translate(40px,-200px) scale(1.5); } to { transform:translate(110px,-340px) scale(0); } }
-[data-state=error] .flame { animation:flicker .9s ease-in-out infinite alternate; }
-[data-state=error] .smoke { animation:smoke 14.4s linear infinite; }
-[data-state=error] .ember { animation:ember 6s linear infinite; }
+[data-sky=fire] .flame { animation:flicker .9s ease-in-out infinite alternate; }
+[data-sky=fire] .smoke { animation:smoke 14.4s linear infinite; }
+[data-sky=fire] .ember { animation:ember 6s linear infinite; }
 .hero.away * { animation-play-state:paused !important; }
 @keyframes ember { from { transform:none; opacity:0; } 15% { opacity:1; } 60% { opacity:.8; } to { transform:translate(60px,-380px); opacity:0; } }
 
