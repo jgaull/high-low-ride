@@ -35,6 +35,7 @@ jobs:
       # Running an old deploy again, or one that main has moved past, must not put old code back.
       - name: Check this is the newest commit on main
         id: newest
+        shell: bash # stops if the lookup fails, instead of quietly skipping the deploy
         run: |
           tip=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           if [ "$tip" = "$GITHUB_SHA" ]; then
