@@ -12,9 +12,11 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
+Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
+
 ## Run it
 
-`npm run dev`, then open http://localhost:8787. Needs Node 24 or newer and no installs.
+`npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
 `npm test` checks the lock, the emails and the RSVPs. The local server prints emails in the terminal instead of sending them.
 

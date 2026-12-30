@@ -1,6 +1,7 @@
 .dev.db*
 node_modules
 .wrangler
+.claude/worktrees
 stations/cache
 .DS_Store
 screenshots
