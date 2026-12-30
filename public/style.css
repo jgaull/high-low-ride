@@ -93,68 +93,81 @@ section, footer { padding:clamp(40px,6vw,80px) max(6vw,20px,(100% - 860px)/2); }
 h2 { font-size:clamp(33px,5vw,54px); }
 h2 + p { margin-top:14px; max-width:56ch; }
 .small { font-size:14px; margin-top:18px; }
+/* Every section ends the same distance from its last line or card: no room held for empty text, and none for the space under a line. */
+#updated:empty, #subscribed:empty { margin:0; }
+#updated, .source { text-box:trim-end cap alphabetic; }
 
 .week { padding-top:clamp(28px,4vw,48px); }
-#outlook { margin-top:20px; }
-.night { --cap:10px; display:grid; grid-template-columns:104px minmax(0,1fr) 36px; column-gap:14px; align-items:center; }
+#outlook { --gap:14px; margin-top:20px; }
+/* The day and temperature columns fit their text, so the gaps hold when someone's phone makes text bigger. Browsers without subgrid get the fixed widths. */
+#outlook:has(.night) { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; column-gap:var(--gap); }
+.night { --cap:8px; --pad:6px; display:grid; grid-column:1 / -1; grid-template-columns:104px minmax(0,1fr) 42px; grid-template-columns:subgrid; column-gap:var(--gap); align-items:center; }
 .day { line-height:1.3; }
 .day b { display:block; }
 /* The note sits in the bar and stops short of the 58° line. Only nights that reach the line have one, so it always fits. */
-.note { position:relative; display:flex; align-items:center; gap:8px; width:var(--low); padding:0 8px 0 12px; color:#331631; font-size:16px; font-weight:600; line-height:1.15; }
-.note svg { flex:none; width:22px; height:22px; fill:currentColor; }
+.note { position:relative; display:flex; align-items:center; gap:6px; width:var(--low); padding:var(--pad) 8px var(--pad) 12px; color:#331631; font-weight:600; }
+.note svg { flex:none; width:16px; height:16px; fill:currentColor; }
 .temps { font:400 24px Caprasimo,Georgia,serif; text-align:right; }
-.track { position:relative; height:54px; display:flex; align-items:center; }
-.track i { position:absolute; left:0; height:42px; border-radius:0 var(--cap) var(--cap) 0; background:#7f9aa6; }
+/* The bar and its note share one spot. Each is a line of text plus padding, so blank bars match and a wrapped note makes its bar taller. */
+.track { position:relative; display:grid; padding:5px 0; font-size:12px; line-height:16px; }
+.track > * { grid-area:1 / 1; }
+.track i { padding:var(--pad) 0; border-radius:0 var(--cap) var(--cap) 0; background:#7f9aa6; }
+.track i::before { content:"\200b"; }
 .night.yes .track i { background:#ffc36b; }
 .track::after { content:""; position:absolute; z-index:1; inset:0 auto -1px var(--low); width:3px; margin-left:-1.5px; background:#fff6ea; box-shadow:0 0 0 2px var(--ground); clip-path:inset(0 -2px); }
 @media (max-width:560px) {
-  .night { grid-template-columns:60px minmax(0,1fr) 32px; column-gap:8px; }
+  #outlook { --gap:8px; }
+  .night { grid-template-columns:60px minmax(0,1fr) 42px; grid-template-columns:subgrid; }
   .day span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap; }
-  .note { gap:6px; padding:0 4px 0 8px; font-size:14px; }
+  .note { gap:5px; padding-inline:8px 4px; }
 }
 .scale .track { height:28px; } .scale .track::after { display:none; }
 .scale span { position:absolute; left:var(--low); transform:translateX(-50%); font-weight:700; font-size:14px; white-space:nowrap; }
 
-.signup { background:#ffe3b8; color:#331631; }
+/* Signup is red. The sections below it alternate cream and yellow. */
+.signup { background:#b93227; color:#fff6ea; }
 form { margin-top:24px; max-width:560px; }
 form label { display:block; margin-bottom:6px; font-weight:700; }
 form > div { display:flex; flex-wrap:wrap; gap:10px; }
-form .cf-turnstile { margin-top:10px; }
+/* The CAPTCHA usually stays hidden, so its margins cancel out until it shows. */
+form .cf-turnstile { margin:10px 0 -10px; }
 form :is(input, button) { min-height:52px; border:2px solid #331631; border-radius:10px; font:600 17px Figtree,system-ui,sans-serif; }
-form input { flex:1 1 220px; padding:0 16px; background:#fff; color:#331631; }
+form input { flex:1 1 220px; padding:0 16px; background:#fff6ea; color:#331631; }
 form button { padding:0 24px; background:#331631; color:#fff; cursor:pointer; }
 form button:disabled { opacity:.6; cursor:default; }
-.signup :is(input, button):focus-visible { outline:3px solid #b93227; outline-offset:2px; }
-#subscribed { min-height:1.55em; margin-top:12px; font-weight:600; }
+.signup form button { background:#ffc36b; color:#331631; }
+.signup :is(input, button):focus-visible { outline:3px solid #fff6ea; outline-offset:2px; }
+#subscribed { margin-top:12px; font-weight:600; }
 /* The confirm and unsubscribe pages. */
 .plain h1 { font-size:clamp(40px,8vw,72px); }
 .plain h1 ~ p { margin-top:16px; }
 .plain form button { background:#ffc36b; color:#331631; }
 .plain button:focus-visible { outline:3px solid #fff6ea; outline-offset:2px; }
 
-.ride { background:#ffc36b; color:#331631; }
-.what { background:#ffe3b8; color:#331631; }
+.ride { background:#ffe3b8; color:#331631; }
+.what { background:#ffc36b; color:#331631; }
 .cards { display:grid; gap:14px; margin-top:28px; }
 .cards > div { display:grid; grid-template-columns:clamp(108px,24vw,210px) minmax(0,1fr); align-items:center; gap:clamp(14px,3vw,24px); padding:20px clamp(16px,3vw,26px); border-radius:10px; border:2px solid #331631; }
 .cards .fill { background:#ffc36b; border-color:#ffc36b; }
-.ride .fill { background:#ffe3b8; border-color:#ffe3b8; }
+.what .fill { background:#ffe3b8; border-color:#ffe3b8; }
 .cards b { white-space:nowrap; font:400 clamp(25px,5.4vw,48px)/1 Caprasimo,Georgia,serif; }
 .cards p { line-height:1.4; font-weight:600; }
 .cards strong { display:block; font-size:clamp(20px,3vw,26px); line-height:1.25; font-weight:700; }
 .cards strong ~ a { display:inline-block; padding:4px 0; }
+.cards #spot { display:inline; }
 
-.rare { background:#b93227; color:#fff6ea; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:36px 7vw; align-items:center; }
+.rare { background:#ffe3b8; color:#331631; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:36px 7vw; align-items:center; }
 figure { margin:0; }
 figcaption { font-weight:700; margin-bottom:12px; }
 .source { grid-column:1 / -1; max-width:none; font-style:italic; font-size:14px; }
 .bars { display:flex; align-items:flex-end; gap:clamp(2px,.5vw,6px); height:230px; }
 .bars div { flex:1; text-align:center; font-size:clamp(13px,1.2vw,15px); font-weight:600; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
-#months i { display:block; background:#ffc36b; border-radius:8px 8px 0 0; margin:4px 0 8px; min-height:3px; }
+#months i { display:block; background:#b93227; border-radius:8px 8px 0 0; margin:4px 0 8px; min-height:3px; }
 footer { padding-block:30px; font-size:15px; border-top:1px solid rgb(255 255 255 / .18); }
 /* Bigger titles and a wider title column when there is room. */
 @media (min-width:700px) { .cards > div { grid-template-columns:6.4em minmax(0,1fr); font-size:clamp(38px,5.4vw,48px); } .cards p { font-size:17px; } }
 /* Keep the message clear of Sutro Tower. */
 @media (min-width:1000px) { .detail { max-width:min(32ch, calc(44vw - 145px)); } }
-/* The no-ride and countdown lines sit above the tower, so they can run wide and keep their links beside them. */
-@media (min-width:700px) { [data-state=off] .detail, .answer:has(#countdown), .detail:has(#countdown) { max-width:none; } }
+/* The no-ride and undecided lines sit above the tower, so they can run wide and keep their links beside them. */
+@media (min-width:700px) { :is([data-state=off], [data-state=pending]) :is(.answer, .detail) { max-width:none; } }
 @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }

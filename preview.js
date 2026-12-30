@@ -9,9 +9,6 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   const settle = () => { if (!kinds[weather] || (mode === 'off' && weather === 'nice')) weather = mode === 'off' ? 'foggy' : 'nice'; };
   settle();
 
-  // The undecided look counts down from a made-up time, since the real one may be a day away.
-  const callAt = Date.now() + 134 * 60_000;
-
   // app.js passes every real status through here before showing it.
   window.previewStatus = (s) => {
     if (mode === 'live') return s;
@@ -23,7 +20,7 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
       const date = new Date(Date.parse(`${s.date}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
       return { date, low, rain, wind, problems: [low < s.minLow && 'low', rain > s.maxRain && 'rain', wind > s.maxWind && 'wind'].filter(Boolean) };
     });
-    return { ...s, state: mode, callAt, tonight: outlook[0], outlook };
+    return { ...s, state: mode, tonight: outlook[0], outlook };
   };
 
   document.head.insertAdjacentHTML('beforeend', `<style>
