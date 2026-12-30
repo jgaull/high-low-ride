@@ -20,3 +20,9 @@ CREATE TABLE IF NOT EXISTS subscribers (
   confirmed_at TEXT, -- empty until they confirm; unconfirmed rows are deleted after a week
   emailed_for TEXT -- date of the last ride we emailed them about
 );
+-- Who said they're going tonight. The primary key keeps it to one per person. Rows are deleted the next day.
+CREATE TABLE IF NOT EXISTS rsvps (
+  date TEXT NOT NULL,
+  rider TEXT NOT NULL, -- a random ID from their browser, or a scrambled one from their email link
+  PRIMARY KEY (date, rider)
+);

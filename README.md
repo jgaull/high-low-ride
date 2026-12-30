@@ -7,6 +7,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and temperatures also appear as text in `public/index.html` and `public/app.js`.
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
+- `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
@@ -14,7 +15,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 
 `npm run dev`, then open http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock and the emails. The local server prints emails in the terminal instead of sending them.
+`npm test` checks the lock, the emails and the RSVPs. The local server prints emails in the terminal instead of sending them.
 
 ## Put it online (Cloudflare)
 
@@ -25,6 +26,6 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, then run `npx wrangler secret put TURNSTILE_SECRET_KEY` and paste its secret key.
 6. `npx wrangler deploy`, which also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
 
-If the site is already online, run step 3 again before deploying to add the subscriber table. It leaves existing data alone.
+If the site is already online, run step 3 again before deploying to add any new tables. The page won’t load its forecast without them. It leaves existing data alone.
 
 Resend's free plan sends 100 emails a day, and signup confirmations count toward that. Think about a paid plan before the list gets close to 100.

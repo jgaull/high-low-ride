@@ -1,17 +1,20 @@
 import { status, tick } from './decide.js';
 import { isHuman, linkPage, notify, subscribe } from './email.js';
+import { forget, goingLink, rsvp, rsvps } from './rsvp.js';
 
 export default {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
     if (pathname === '/api/status') {
-      return Response.json(await status(env.DB), { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ...await status(env.DB), ...await rsvps(env.DB, request) }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (pathname === '/api/subscribe' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       const code = await isHuman(env, body?.captcha) ? await subscribe(env, body.email) : 403;
       return Response.json({ ok: code === 200 }, { status: code });
     }
+    if (pathname === '/api/rsvp' && request.method === 'POST') return rsvp(env.DB, request);
+    if (pathname === '/going') return goingLink(env.DB, request);
     if (pathname === '/confirm' || pathname === '/unsubscribe') {
       return linkPage(env, pathname.slice(1), searchParams.get('token'), request.method);
     }
@@ -20,5 +23,6 @@ export default {
   async scheduled(_event, env) {
     await tick(env.DB);
     await notify(env);
+    await forget(env.DB);
   },
 };

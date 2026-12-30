@@ -58,6 +58,7 @@
     }
 
     $('when').hidden = s.state === 'on';
+    showRsvp(s);
     $('when').textContent = waiting ? 'What’s the forecast?' : 'When is the next ride?';
     $('warm').textContent = `Tomorrow’s low is ${s.minLow}° or warmer (a high low)`;
     $('calm').textContent = `Steady wind of ${s.maxWind} mph or less`;
@@ -102,6 +103,12 @@
     $('updated').textContent = s.forecastAt ? `Forecast from the National Weather Service and Open-Meteo, checked ${checkedOn === s.date ? '' : `${weekday(checkedOn)} `}at ${clock(s.forecastAt)}` : '';
   }
 
+  function showRsvp(s) {
+    $('rsvp').hidden = s.state !== 'on';
+    $('imgoing').classList.toggle('yes', s.imGoing);
+    $('going').textContent = !s.going ? 'Be the first to say you’re in.' : s.going === 1 ? '1 person is going' : `${s.going.toLocaleString('en-US')} people are going`;
+  }
+
   // An answer is only good until the next 8 a.m. or midnight in San Francisco. A phone can keep the page
   // asleep past either one, so an expired answer is taken down until a new one arrives.
   const period = () => {
@@ -119,6 +126,7 @@
     $('headline').textContent = 'Is it warm enough?';
     $('detail').textContent = 'Checking the forecast for Duboce Park.';
     $('when').hidden = true;
+    $('rsvp').hidden = true;
     $('outlook').textContent = 'Loading the forecast.';
     $('updated').textContent = '';
   }
@@ -149,6 +157,31 @@
   window.addEventListener('pageshow', (e) => { if (e.persisted) load(); }); // back button
   window.addEventListener('online', load);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+  // Press once to RSVP, again to take it back.
+  let saving = false;
+  $('imgoing').addEventListener('click', async () => {
+    if (saving || !last) return;
+    saving = true;
+    $('rsvperror').textContent = '';
+    const going = !$('imgoing').classList.contains('yes');
+    try {
+      if (!window.previewRsvp?.(going)) {
+        const r = await fetch('/api/rsvp', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ going }), signal: AbortSignal.timeout(15_000),
+        });
+        if (r.status === 409) load(); // the ride isn't on anymore, probably because it's past midnight
+        if (!r.ok) throw new Error(r.status);
+        const { going: count, imGoing } = await r.json();
+        newest++; // a status check from before the press would undo it
+        if (last) Object.assign(last, { going: count, imGoing });
+      }
+      if (last) render();
+    } catch {
+      $('rsvperror').textContent = 'That didn’t go through. Try again.';
+    }
+    saving = false;
+  });
 
   $('subscribe').addEventListener('submit', async (e) => {
     e.preventDefault();

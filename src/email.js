@@ -47,7 +47,7 @@ export function rideEmail(env, to, token) {
       'The High Low Ride is on!',
       { text: `${meet('Duboce Park')}\nMap: ${MAP}`, html: meet(`<a href="${MAP.replaceAll('&', '&amp;')}" style="color:inherit">Duboce Park</a>`) },
       'Bring lights and something to share.',
-    ], ['See the forecast', site(env)], { text: `Unsubscribe: ${stop}`, html: `<a href="${stop}">Unsubscribe</a>` }),
+    ], ['RSVP now', `${site(env)}/going?token=${token}`], { text: `Unsubscribe: ${stop}`, html: `<a href="${stop}">Unsubscribe</a>` }),
     headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
 }

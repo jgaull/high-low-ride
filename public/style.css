@@ -47,9 +47,22 @@ a:focus-visible { outline:3px solid #ffe08a; outline-offset:4px; border-radius:4
 #when { padding:4px 0; font-weight:700; }
 .name, .answer { position:relative; text-shadow:0 1px 18px rgb(20 25 60 / .35); }
 .name { font-size:21px; }
-.answer { margin-top:clamp(28px,6svh,64px); max-width:680px; }
+.answer { --detail:clamp(18px,2vw,22px); margin-top:clamp(28px,6svh,64px); max-width:680px; }
 h1 { font-size:clamp(50px,13.5vw,104px); letter-spacing:-.015em; }
-.detail { margin-top:16px; white-space:pre-line; font-size:clamp(18px,2vw,22px); line-height:1.4; font-weight:600; max-width:32ch; text-shadow:0 1px 3px rgb(20 25 60 / .5), 0 0 16px rgb(20 25 60 / .35); }
+.detail { margin-top:16px; white-space:pre-line; font-size:var(--detail); line-height:1.4; font-weight:600; max-width:32ch; text-shadow:0 1px 3px rgb(20 25 60 / .5), 0 0 16px rgb(20 25 60 / .35); }
+
+/* The button fills in and gets a check once they're going. */
+.rsvp { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:16px; font-size:var(--detail); line-height:1.4; font-weight:600; }
+.rsvp[hidden], #rsvperror:empty { display:none; }
+.rsvp p { text-shadow:0 1px 3px rgb(20 25 60 / .5), 0 0 16px rgb(20 25 60 / .35); }
+/* Both labels share one spot and one is hidden, so the button is always as wide as the longer one. */
+.rsvp button { display:grid; place-items:center; position:relative; min-height:36px; padding:0 14px; border:0; border-radius:8px; background:#ffc36b; color:#331631; font:inherit; cursor:pointer; }
+.rsvp button.yes { background:#331631; color:#fff6ea; }
+.rsvp button:focus-visible { outline:3px solid #fff6ea; outline-offset:2px; }
+.rsvp button::after { content:""; position:absolute; inset:-4px 0; } /* a full-size tap target */
+.rsvp button span { grid-area:1 / 1; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.rsvp button:not(.yes) span + span, .rsvp .yes span:first-child { visibility:hidden; }
+.rsvp svg { width:1.05em; height:1.05em; fill:currentColor; stroke:currentColor; stroke-width:12; }
 
 .fogbank { transform:translateY(var(--fogup)); opacity:var(--fogo); }
 .drift { animation:drift 46s ease-in-out infinite alternate; }

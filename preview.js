@@ -9,6 +9,14 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   const settle = () => { if (!kinds[weather] || (mode === 'off' && weather === 'nice')) weather = mode === 'off' ? 'foggy' : 'nice'; };
   settle();
 
+  // Made-up riders, so the button works on the made-up ride day. Real RSVPs only work when the real ride is on.
+  let imGoing = false;
+  window.previewRsvp = (going) => {
+    if (mode === 'live') return false;
+    imGoing = going;
+    return true;
+  };
+
   // app.js passes every real status through here before showing it.
   window.previewStatus = (s) => {
     if (mode === 'live') return s;
@@ -20,7 +28,7 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
       const date = new Date(Date.parse(`${s.date}T12:00:00Z`) + i * 86400000).toISOString().slice(0, 10);
       return { date, low, rain, wind, problems: [low < s.minLow && 'low', rain > s.maxRain && 'rain', wind > s.maxWind && 'wind'].filter(Boolean) };
     });
-    return { ...s, state: mode, tonight: outlook[0], outlook };
+    return { ...s, state: mode, tonight: outlook[0], outlook, going: 11 + imGoing, imGoing };
   };
 
   document.head.insertAdjacentHTML('beforeend', `<style>

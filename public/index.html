@@ -30,6 +30,11 @@
   <p class="name">High Low Ride</p>
   <div class="answer" aria-live="polite">
     <h1 id="headline">Is it warm enough?</h1>
+    <div class="rsvp" id="rsvp" aria-live="off" hidden>
+      <button id="imgoing" type="button"><span>RSVP now</span><span><svg viewBox="0 0 256 256" aria-hidden="true"><path d="m229.66 77.66l-128 128a8 8 0 0 1-11.32 0l-56-56a8 8 0 0 1 11.32-11.32L96 188.69L218.34 66.34a8 8 0 0 1 11.32 11.32"></path></svg>I’m going</span></button>
+      <p id="going"></p>
+      <p id="rsvperror" role="alert"></p>
+    </div>
     <p class="detail"><span id="detail">Checking the forecast for Duboce Park.</span> <a id="when" href="#week" hidden>When is the next ride?</a></p>
   </div>
 </header>

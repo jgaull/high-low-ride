@@ -33,8 +33,10 @@ createServer(async (req, res) => {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const hasBody = !['GET', 'HEAD'].includes(req.method);
-  const r = await worker.fetch(new Request(`http://localhost${req.url}`, { method: req.method, body: hasBody ? Buffer.concat(chunks) : undefined }), env);
-  res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') ?? 'text/plain' });
+  const r = await worker.fetch(new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers.cookie ? { Cookie: req.headers.cookie } : {}, body: hasBody ? Buffer.concat(chunks) : undefined }), env);
+  const headers = { 'Content-Type': r.headers.get('content-type') ?? 'text/plain' };
+  for (const name of ['Location', 'Set-Cookie']) if (r.headers.has(name)) headers[name] = r.headers.get(name);
+  res.writeHead(r.status, headers);
   res.end(await r.text());
 }).listen(port, '127.0.0.1', () => console.log(env.SITE));
 
