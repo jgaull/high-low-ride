@@ -6,6 +6,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 
 - `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and temperatures also appear as text in `public/index.html` and `public/app.js`.
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
+- The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
@@ -21,11 +22,28 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 
 1. `npx wrangler login`
 2. `npx wrangler d1 create high-low-ride`, then paste the ID it prints into `wrangler.jsonc`
-3. `npx wrangler d1 execute high-low-ride --remote --file schema.sql`
-4. For emails, make a free [Resend](https://resend.com) account, verify `highlow.bike` there, then run `npx wrangler secret put RESEND_API_KEY` and paste a key that can only send. The sender address is at the top of `src/email.js`.
-5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, then run `npx wrangler secret put TURNSTILE_SECRET_KEY` and paste its secret key.
-6. `npx wrangler deploy`, which also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
+3. `npx wrangler d1 migrations apply high-low-ride --remote`
+4. For emails, make a free [Resend](https://resend.com) account, verify `highlow.bike` there, then make an API key that can only send. That's the `RESEND_API_KEY` secret. The sender address is at the top of `src/email.js`.
+5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, and keep its secret key. That's the `TURNSTILE_SECRET_KEY` secret.
+6. `npx wrangler deploy --secrets-file <file>` the first time, with both secrets as `NAME=value` lines in a file outside this folder. (Cloudflare can't check for secrets on a site that doesn't exist yet.) This also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
 
-If the site is already online, run step 3 again before deploying to add any new tables. The page won’t load its forecast without them. It leaves existing data alone.
+## Deploys
+
+Every push or merge to `main` goes live by itself (`.github/workflows/deploy.yml`): run the tests, apply new database migrations, deploy, then check that highlow.bike answers. If a step fails, the rest don't run and GitHub emails you. Deploys run one at a time, and one that `main` has already moved past is skipped, so old code can't replace newer code. Pull requests only run the tests (`.github/workflows/tests.yml`).
+
+It needs two secrets on GitHub, in an environment called `production` that only allows the `main` branch (Settings → Environments). Kept only there, not also as repository secrets, no other branch can read them:
+
+- `CLOUDFLARE_API_TOKEN`: in the Cloudflare dashboard, create a token from the “Edit Cloudflare Workers” template and add the permission Account → D1 → Edit.
+- `CLOUDFLARE_ACCOUNT_ID`: shown by `npx wrangler whoami`.
+
+What to do when a change needs more than code:
+
+- **Database:** add the next numbered file to `migrations/`, like `0003_add_name.sql`. Local dev and the tests use the same files. Each file runs once, so never edit one that's been deployed; add another. The old code keeps running for a moment after a migration, so only add things. To remove or rename something, first deploy code that doesn't use it, then remove it in a later deploy.
+- **One-time data fixes:** also a migration.
+- **Secrets:** add the name to `secrets` in `wrangler.jsonc` and set the value with `npx wrangler secret put NAME` before merging. A deploy stops if one is missing.
+- **Schedule, domain, and other Cloudflare settings:** change `wrangler.jsonc`. Changes made in the dashboard can be overwritten by the next deploy.
+- **Anything else that has to happen on every deploy:** add a step to the workflow.
+
+To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration.
 
 Resend's free plan sends 100 emails a day, and signup confirmations count toward that. Think about a paid plan before the list gets close to 100.

@@ -8,5 +8,7 @@
   "triggers": { "crons": ["*/10 * * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "high-low-ride", "database_id": "49f6f31f-7115-4b14-81ee-ba6c4776cfd7" }
-  ]
+  ],
+  // A deploy stops if any of these is missing on Cloudflare. Add new secrets here; set their values with `wrangler secret put`.
+  "secrets": { "required": ["RESEND_API_KEY", "TURNSTILE_SECRET_KEY"] }
 }

@@ -136,9 +136,32 @@ async function decide(db, now) {
   ).bind(date, problems(night).length ? 0 : 1, night.low, night.rain, night.wind, now.toISOString()).run();
 }
 
+// Keeps the 8 a.m. forecast for every night ahead, even on days without enough of one to make the call.
+// Like the call, it only uses forecasts from before 8, and the first save of the day wins.
+async function remember(db, now) {
+  const { date, hour } = localTime(now);
+  if (hour < RIDE.decideHour) return;
+  const { nights, fetchedAt } = await readForecast(db);
+  const rows = Object.entries(nights).flatMap(([night, { low = null, rain = null, wind = null, at = fetchedAt }]) => {
+    const fetched = localTime(new Date(at));
+    const late = fetched.date === date && fetched.hour >= RIDE.decideHour;
+    const stale = now - new Date(at) >= RIDE.trustHours * 3600000;
+    const empty = low == null && rain == null && wind == null;
+    return night < date || late || stale || empty ? [] : [{ night, low, rain, wind, at }];
+  });
+  if (!rows.length) return;
+  await db.prepare(
+    `INSERT INTO forecast_history (date, night, low_f, rain_pct, wind_mph, fetched_at)
+     SELECT ?, value->>'night', value->>'low', value->>'rain', value->>'wind', value->>'at' FROM json_each(?) WHERE true
+     ON CONFLICT(date, night) DO NOTHING`,
+  ).bind(date, JSON.stringify(rows)).run();
+}
+
 // Runs every 10 minutes. Safe to run any number of times.
 export async function tick(db, now = new Date(), getNights = fetchNights) {
   await decide(db, now); // before fetching, because a forecast from after 8 can't make the call
+  // Also before fetching, for the same reason. A failure here must never stop the forecast or the emails.
+  await remember(db, now).catch((e) => console.error('Saving the forecast history failed, so today’s may be missing:', e.message));
   try {
     const nights = await getNights();
     for (const [date, night] of Object.entries(nights)) if (complete(night)) nights[date] = { ...night, at: now.toISOString() };

@@ -146,3 +146,49 @@ test('wind is the worst ride hour, and unknown if any hour is missing', () => {
   const n = addWind({ '2026-09-04': { low: 60, rain: 0 }, '2026-09-05': { low: 60, rain: 0 }, '2026-09-06': { low: 60, rain: 0 } }, { time, wind_speed_10m: [30, 5, 7.4, 6, 30, 1, 5, null, 5, 1] });
   assert.deepEqual(Object.values(n).map((x) => x.wind), [7.4, null, null]);
 });
+
+const history = async (db) => (await db.prepare('SELECT * FROM forecast_history ORDER BY date, night').all()).results.map((r) => ({ ...r }));
+
+test('the 8 a.m. forecast is kept for every night ahead, and later ones do not change it', async () => {
+  const db = localDb();
+  const nights = (low) => async () => ({ '2026-09-03': { low: 70, rain: 0, wind: 1 }, '2026-09-04': { low, rain: 5, wind: 6.5 }, '2026-09-09': { low: low - 1, rain: 10, wind: null }, '2026-09-10': { low: null, rain: null, wind: null } });
+  await tick(db, at('14:40'), nights(70));
+  await tick(db, at('14:50'), nights(61));
+  assert.deepEqual(await history(db), []); // not 8 yet
+  await status(db, at('15:00')); // a visitor making the call first changes nothing
+  for (const time of ['15:01', '15:10', '20:00']) await tick(db, at(time), nights(50));
+  const fetched_at = at('14:50').toISOString();
+  assert.deepEqual(await history(db), [
+    { date: '2026-09-04', night: '2026-09-04', low_f: 61, rain_pct: 5, wind_mph: 6.5, fetched_at },
+    { date: '2026-09-04', night: '2026-09-09', low_f: 60, rain_pct: 10, wind_mph: null, fetched_at },
+  ]);
+  // The next morning adds its own rows and leaves these alone.
+  await tick(db, new Date('2026-09-05T15:00:00Z'), down);
+  assert.deepEqual((await history(db)).map((r) => [r.date, r.night, r.low_f]), [
+    ['2026-09-04', '2026-09-04', 61], ['2026-09-04', '2026-09-09', 60], ['2026-09-05', '2026-09-09', 49],
+  ]);
+});
+test('the other nights are kept even when tonight has no call', async () => {
+  const db = localDb();
+  await tick(db, at('14:50'), says(65, null));
+  await tick(db, at('15:00'), down);
+  assert.equal((await status(db, at('15:00'))).state, 'error');
+  assert.deepEqual((await history(db)).map((r) => [r.night, r.rain_pct]), [['2026-09-04', null], ['2026-09-05', 0]]);
+});
+test('a forecast from after 8, or over 24 hours old, is not kept', async () => {
+  const late = localDb();
+  for (const time of ['15:00', '15:10']) await tick(late, at(time), says(65));
+  assert.deepEqual(await history(late), []);
+  const old = localDb();
+  await tick(old, new Date('2026-09-03T14:50:00Z'), says(65));
+  await tick(old, at('15:00'), down);
+  assert.deepEqual(await history(old), []);
+});
+test('the call and the forecast still work if the history cannot be saved', async () => {
+  const db = localDb();
+  await db.prepare('DROP TABLE forecast_history').run();
+  await tick(db, at('14:50'), says(65));
+  await tick(db, at('15:00'), says(50));
+  const s = await status(db, at('15:00'));
+  assert.deepEqual([s.state, s.forecastAt], ['on', at('15:00').toISOString()]);
+});
