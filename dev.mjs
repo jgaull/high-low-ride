@@ -4,10 +4,8 @@ import { fileURLToPath } from 'node:url';
 import worker from './src/worker.js';
 import { localDb } from './local-db.mjs';
 
-const port = Number(process.env.PORT ?? 8787);
 const env = {
   DB: localDb(fileURLToPath(new URL('.dev.db', import.meta.url))),
-  SITE: `http://localhost:${port}`,
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
   // Emails are printed here instead of sent.
   SEND: async (_env, email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`),
@@ -15,7 +13,7 @@ const env = {
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'] };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   if (files[pathname]) {
     const [name, type] = files[pathname];
@@ -38,7 +36,24 @@ createServer(async (req, res) => {
   for (const name of ['Location', 'Set-Cookie']) if (r.headers.has(name)) headers[name] = r.headers.get(name);
   res.writeHead(r.status, headers);
   res.end(await r.text());
-}).listen(port, '127.0.0.1', () => console.log(env.SITE));
+});
+
+// Several agents can run this at once, each in its own worktree, so a busy port means trying the next one.
+// A port asked for with PORT is used as is.
+const listen = (port) => new Promise((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(port, '127.0.0.1', () => { server.off('error', reject); resolve(port); });
+});
+async function firstFree(port) {
+  try {
+    return await listen(port);
+  } catch (e) {
+    if (e.code !== 'EADDRINUSE' || port >= 8886) throw e;
+    return firstFree(port + 1);
+  }
+}
+env.SITE = `http://localhost:${await (process.env.PORT ? listen(Number(process.env.PORT)) : firstFree(8787))}`;
+console.log(env.SITE);
 
 await worker.scheduled({}, env);
 setInterval(() => worker.scheduled({}, env), 600_000);
