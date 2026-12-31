@@ -32,6 +32,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
 | `test/` | Tests for `decide.js`, `email.js` and `rsvp.js`, one file each |
 | `dev.mjs`, `local-db.mjs`, `preview.js` | Local only, never deployed |
+| `social/` | Profile picture for social media accounts. The site doesn't use it |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 
 ## Conventions
