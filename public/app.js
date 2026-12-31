@@ -59,6 +59,7 @@
 
     $('when').hidden = s.state === 'on';
     showRsvp(s);
+    showTexts(s);
     $('when').textContent = waiting ? 'What’s the forecast?' : 'When is the next ride?';
     $('warm').textContent = `Tomorrow’s low is ${s.minLow}° or warmer (a high low)`;
     $('calm').textContent = `Steady wind of ${s.maxWind} mph or less`;
@@ -107,6 +108,14 @@
     $('rsvp').hidden = s.state !== 'on';
     $('imgoing').classList.toggle('yes', s.imGoing);
     $('going').textContent = !s.going ? 'Be the first to say you’re in.' : s.going === 1 ? '1 person is going' : `${s.going.toLocaleString('en-US')} people are going`;
+  }
+
+  // Hidden until texts are set up. The link opens a text with RIDE already typed.
+  function showTexts({ textNumber }) {
+    $('texts').hidden = !textNumber;
+    if (!textNumber) return;
+    $('textlink').href = `sms:${textNumber}?&body=RIDE`; // iPhones need the &, Android needs the ?
+    $('textlink').textContent = textNumber.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1)\u00a0$2-$3');
   }
 
   // An answer is only good until the next 8 a.m. or midnight in San Francisco. A phone can keep the page

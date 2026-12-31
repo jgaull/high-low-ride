@@ -28,9 +28,10 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/decide.js` | Forecast, the once-a-day call and its history |
 | `src/email.js` | Signups, CAPTCHA and emails |
 | `src/rsvp.js` | RSVPs and their count |
+| `src/text.js` | Text alerts, sent through Zapier |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
-| `test/` | Tests for `decide.js`, `email.js` and `rsvp.js`, one file each |
+| `test/` | Tests for `decide.js`, `email.js`, `rsvp.js` and `text.js`, one file each |
 | `dev.mjs`, `local-db.mjs`, `preview.js` | Local only, never deployed |
 | `social/` | Profile picture for social media accounts. The site doesn't use it |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
@@ -39,7 +40,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 
 - One subject per file. A new subject gets a new file in `src/` with its own test file.
 - Look for an existing function before writing one. Each fact or rule has one home; import it.
-- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js` too. Until that's fixed, search for the old value everywhere and change all of them together.
+- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js` and the Zapier message in the README too. Until that's fixed, search for the old value everywhere and change all of them together.
 - Pass `now` and `db` in as arguments, as `src/` does, so tests can control them.
 - Comments say why, not what. Update the README and this file in the same change that makes them wrong.
 - What a deploy does, and what to do for migrations, secrets and settings, is under "Deploys" in [README.md](README.md).

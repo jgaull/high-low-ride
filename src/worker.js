@@ -1,12 +1,13 @@
 import { status, tick } from './decide.js';
 import { isHuman, linkPage, notify, subscribe } from './email.js';
 import { forget, goingLink, rsvp, rsvps } from './rsvp.js';
+import { alertTexts, textNumber } from './text.js';
 
 export default {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
     if (pathname === '/api/status') {
-      return Response.json({ ...await status(env.DB), ...await rsvps(env.DB, request) }, { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ...await status(env.DB), ...await rsvps(env.DB, request), textNumber: textNumber(env) }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (pathname === '/api/subscribe' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
@@ -22,6 +23,7 @@ export default {
   },
   async scheduled(_event, env) {
     await tick(env.DB);
+    await alertTexts(env);
     await notify(env);
     await forget(env.DB);
   },

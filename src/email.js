@@ -1,7 +1,7 @@
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
 
-const FROM = 'High Low Ride <ride@highlow.bike>';
+export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
 // Cloudflare's free plan allows 50 outside requests per run, and the forecast uses a few of them.
@@ -21,7 +21,7 @@ async function resend(env, email, key) {
   if (!r.ok) throw Object.assign(new Error(`Resend answered ${r.status}`), { status: r.status });
 }
 // Local dev and tests swap in their own env.SEND, so they never send real email.
-const send = (env, email, key) => (env.SEND ?? resend)(env, email, key);
+export const send = (env, email, key) => (env.SEND ?? resend)(env, email, key);
 
 // A line is a string, or { text, html } when the two versions differ.
 const layout = (lines, [label, url], foot) => ({

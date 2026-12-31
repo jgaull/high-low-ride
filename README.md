@@ -8,6 +8,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
+- `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
 - `social/`: the profile picture for social media accounts. The website doesn’t use it. Edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
@@ -19,7 +20,7 @@ Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](
 
 `npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock, the emails and the RSVPs. The local server prints emails in the terminal instead of sending them.
+`npm test` checks the lock, the emails, the texts and the RSVPs. The local server prints emails in the terminal instead of sending them.
 
 ## Put it online (Cloudflare)
 
@@ -29,6 +30,20 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 4. For emails, make a free [Resend](https://resend.com) account, verify `highlow.bike` there, then make an API key that can only send. That's the `RESEND_API_KEY` secret. The sender address is at the top of `src/email.js`.
 5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, and keep its secret key. That's the `TURNSTILE_SECRET_KEY` secret.
 6. `npx wrangler deploy --secrets-file <file>` the first time, with both secrets as `NAME=value` lines in a file outside this folder. (Cloudflare can't check for secrets on a site that doesn't exist yet.) This also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
+
+## Text alerts
+
+Off until both secrets below are set. Text-Em-All sends the texts and keeps the phone numbers; this site never sees them. It needs a Text-Em-All account with a registered number and a group called `High Low Ride`, and two Zaps in Zapier:
+
+- **Ride alert.** Trigger: Email by Zapier, New Inbound Email. Action: Text-Em-All, Send Broadcast, to the group. The message is typed into the Zap: `High Low Ride: Tonight we ride! Meet at Duboce Park (Duboce & Steiner) at 7:30 p.m., roll out at 8. RSVP: highlow.bike Reply STOP to stop`. Keep it under 160 plain characters, or each text costs double. If the place or times change, change it there too.
+- **Signup.** Trigger: Text-Em-All, New Inbound Text. Action: Text-Em-All, Create/Update Contact, with the sender’s number, in the group.
+
+Then set the secrets with `npx wrangler secret put NAME`:
+
+- `ZAPIER_EMAIL`: the address the first Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password.
+- `TEXT_NUMBER`: the Text-Em-All number, like `+14155550100`. The page shows it once both are set.
+
+They aren’t in `wrangler.jsonc`, because the site works without them. To turn texts off, delete either one. Each ride uses one of Zapier’s 100 free tasks a month and each text someone sends us uses another. Text-Em-All charges per text sent.
 
 ## Deploys
 
