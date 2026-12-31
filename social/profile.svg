@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The favicon's scene with the detail a bigger picture has room for. Square to the edges, because each app crops its own circle: keep anything that matters inside it. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1d3c6e"/><stop offset=".36" stop-color="#e2607a"/><stop offset=".66" stop-color="#ffb35c"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#ffd08a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffd08a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd08a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="beam"><stop stop-color="#fff3c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="655" cy="560" r="360" fill="url(#halo)"/>
+  <circle cx="655" cy="560" r="192" fill="#fff1b8"/>
+  <path fill="#b85a6d" d="M0 690C120 650 260 660 420 680C560 698 660 660 780 640C880 624 960 640 1024 655V1024H0Z"/>
+  <!-- Sutro Tower -->
+  <g transform="translate(335 598) scale(2.8 2.35)" fill="none" stroke="#3b1a3f" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="7" d="M-25 12L-11-78L-17-122V-168M25 12L11-78L17-122V-168M0 8V-164"/>
+    <path stroke-width="6" d="M-20-22H20M-14-62H14M-13-94H13M-18-124H18"/>
+    <path stroke-width="3" d="M-20-22L14-62M20-22L-14-62M-14-62L13-94M14-62L-13-94M-17-168V-188M17-168V-188M0-164V-180"/>
+  </g>
+  <path fill="#3b1a3f" d="M0 740C110 640 220 582 335 584C470 586 560 700 720 742C840 772 940 752 1024 716V1024H0Z"/>
+  <!-- The road -->
+  <path fill="#ffd3a1" d="M0 850C200 800 400 786 560 800C740 816 880 846 1024 826V1024H0Z"/>
+  <path fill="#2c1a3b" d="M0 861C200 811 400 797 560 811C740 827 880 857 1024 837V1024H0Z"/>
+  <path fill="none" stroke="#ffd3a1" stroke-width="7" stroke-dasharray="58 46" opacity=".55" d="M0 935C200 885 400 871 560 885C740 901 880 931 1024 911"/>
+  <path fill="#1f1230" d="M0 990C200 950 400 938 560 950C740 964 880 990 1024 974V1024H0Z"/>
+  <!-- A rider, in the page's colors -->
+  <g transform="translate(560 856) rotate(4) scale(2.9)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="url(#beam)" d="M27-40L150-56V6Z"/>
+    <path stroke="#120b20" stroke-width="5" d="M-8-43L7.300-31.700L-5.800-18h5"/>
+    <g stroke="#fff6ea" stroke-width="2.600"><circle cx="-21" cy="-14" r="14"/><circle cx="22" cy="-14" r="14"/></g>
+    <path stroke="#fff6ea" stroke-width=".9" d="M-35-14H-7M-21-28V0M-31-24L-11-4M-11-24L-31-4M8-14H36M22-28V0M12-24L32-4M32-24L12-4"/>
+    <path stroke="#2ec4b6" stroke-width="3.400" d="M-21-14L-9-36L16-37L0-14ZM-9-36L0-14M16-41L22-14M-10-40L-9-36"/>
+    <path stroke="#fff6ea" stroke-width="3" d="M-15-41H-5M16-41L22-43"/>
+    <path stroke="#f3e3d0" stroke-width="5" d="M-8-43L4.900-29L5.800-10h5"/>
+    <path stroke="#ffd34d" stroke-width="10" d="M-8-45L5-66"/>
+    <path stroke="#ffd34d" stroke-width="4.500" d="M5-65L12-52L21-45"/>
+    <circle cx="11" cy="-77" r="6.500" fill="#d99a73"/>
+    <path fill="#2ec4b6" d="M2.500-78a8.500 8.500 0 0 1 17-1z"/>
+    <circle cx="25" cy="-40" r="3" fill="#fffbe0"/>
+    <circle cx="-14" cy="-37" r="3.500" fill="#ff2f2f"/>
+  </g>
+</svg>
