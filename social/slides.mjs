@@ -29,7 +29,7 @@ const css = `
 // Left off the ride page, so the other cards can be big.
 const skip = ['Only if', 'Any day'];
 // The one page that isn't on the site.
-const next = `<section class="next"><h2>Can’t make it?</h2><p>Join the next High Low Ride.</p><div class="cards"><div><p>Sign up for notifications at</p><b>highlow.bike</b></div></div></section>`;
+const next = `<section class="next"><h2>Can’t make it?</h2><p>Join the next High Low Ride.</p><div class="cards"><div><p>Learn more at</p><b>highlow.bike</b></div></div></section>`;
 
 const profile = mkdtempSync(join(tmpdir(), 'slides-'));
 const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
