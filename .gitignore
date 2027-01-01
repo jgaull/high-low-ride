@@ -10,3 +10,4 @@ stations/*.json
 stations/*.geojson
 stations/*.txt
 stations/map.html
+social/intro/
