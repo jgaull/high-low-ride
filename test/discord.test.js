@@ -42,6 +42,19 @@ test('a failed post does not throw, and is retried', async (t) => {
   await postToDiscord(env, at('15:20'));
   assert.equal(out.length, 1);
 });
+test('if the database fails too, the log has both errors and does not promise a retry', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const { env, out } = setup({ DISCORD: async () => { throw new Error('Discord down'); } });
+  await decide(env, 1);
+  const { prepare } = env.DB;
+  env.DB.prepare = (sql) => (sql.startsWith('DELETE') ? { bind: () => ({ run: async () => { throw new Error('D1 down'); } }) } : prepare(sql));
+  await postToDiscord(env, at('15:00'));
+  const lines = log.mock.calls.map((c) => c.arguments.join(' '));
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /Discord down/);
+  assert.match(lines[1], /won’t be tried again today.*D1 down/);
+  assert.equal(out.length, 0);
+});
 test('the webhook gets JSON, and its address stays out of the logs', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
   const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));

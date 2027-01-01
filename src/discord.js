@@ -40,10 +40,11 @@ export async function postToDiscord(env, now = new Date()) {
       await (env.DISCORD ?? webhook)(env.DISCORD_WEBHOOK, { content: message(env), allowed_mentions: { parse: [] } });
     } catch (e) {
       // If Discord posted it but its answer got lost, the retry posts twice. That beats not posting at all.
-      await env.DB.prepare('DELETE FROM discord_posts WHERE date = ?').bind(date).run();
-      throw e;
+      console.error('Discord post failed:', e.message);
+      await env.DB.prepare('DELETE FROM discord_posts WHERE date = ?').bind(date).run()
+        .catch((e2) => console.error('Discord won’t be tried again today, because the database failed too:', e2.message));
     }
   } catch (e) {
-    console.error('Discord post failed, will retry:', e.message);
+    console.error('Checking for a Discord post failed, will retry:', e.message);
   }
 }
