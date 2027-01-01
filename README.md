@@ -43,7 +43,7 @@ Keep both messages under 160 plain characters, or each one costs double. Text-Em
 
 Then run `npx wrangler secret put ZAPIER_EMAIL` with the address the Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn texts off, delete it.
 
-The number is `TEXT_NUMBER` in `src/config.js`. If it changes, also make a new `public/join-ride.svg` with any QR code maker, containing `SMSTO:<number>:JOIN RIDE`, and scan it to check.
+The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Deploys
 

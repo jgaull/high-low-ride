@@ -12,5 +12,5 @@ export const RIDE = {
   lastEmailHour: 19, // no ride emails from 7 p.m. on, it's too late to be useful
 };
 
-// Riders text this number to sign up. public/join-ride.svg has it too: see "Text alerts" in the README.
+// Riders text this number to sign up.
 export const TEXT_NUMBER = '+14153846575';
