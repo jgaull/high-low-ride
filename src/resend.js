@@ -4,9 +4,10 @@ import { EMAIL_LIST } from './config.js';
 // Local dev and tests swap in their own env.RESEND, so they never reach the real one.
 async function api(env, method, path, body, key) {
   if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set');
+  // Resend's docs say it refuses requests without a User-Agent, and Cloudflare doesn't add one.
   const r = await fetch(`https://api.resend.com${path}`, {
     method,
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'User-Agent': 'highlow.bike', ...(key && { 'Idempotency-Key': key }) },
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
@@ -43,8 +44,11 @@ export async function addToList(env, email) {
   return (await resend(env, 'POST', '/contacts', contact)).id;
 }
 
+export const canReadList = (env) => resend(env, 'GET', `/contacts?segment_id=${EMAIL_LIST}&limit=1`).then(() => true, () => false);
+
 // Resend only marks people as unsubscribed. We said they're off the list, so delete them.
-// The limits keep this under Cloudflare's 50 outside requests per run. Anyone left over is picked up next time.
+// The limits keep this under Cloudflare's 50 outside requests per run, unless people are being moved in the same run.
+// Then it can fail, and anyone left over is picked up next time.
 export async function deleteUnsubscribed(env) {
   const gone = [];
   let after = '';

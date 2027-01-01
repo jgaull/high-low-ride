@@ -185,7 +185,7 @@ test('links in emails from before the move still work', async () => {
 
   await linkPage(env, 'confirm', 'waiting', 'POST');
   assert.deepEqual(list().map((c) => c.email), ['waiting@example.com']);
-  assert.deepEqual([(await rows(env, 'subscribers')).length, (await rows(env, 'old_links')).map((r) => r.token)], [0, ['waiting']]);
+  assert.deepEqual([(await rows(env, 'subscribers')).length, (await rows(env, 'old_links')).map((r) => r.token)], [0, ['moved', 'waiting']]);
 });
 test('an old unsubscribe link still works after they sign up again', async () => {
   for (const how of ['while on the list', 'after leaving', 'before the move']) {
@@ -209,6 +209,43 @@ test('an old link that finds nobody does not promise they are off the list', asy
   await moveToResend(env);
   env.RESEND.contacts.delete(list()[0].id);
   assert.match(await (await linkPage(env, 'unsubscribe', 'old', 'POST')).text(), /out of date/);
+});
+test('an old link works again and again as they leave and come back', async () => {
+  const { env, out, list } = setup();
+  await before(env, 'a@example.com', 'old');
+  await moveToResend(env);
+  const press = async () => (await (await linkPage(env, 'unsubscribe', 'old', 'POST')).text()).match(/<h1>(.*)<\/h1>/)[1];
+  for (const day of ['2026-09-05', '2026-09-07']) {
+    assert.equal(await press(), 'You’re off the list');
+    assert.equal(list().length, 0);
+    assert.equal(await press(), 'That link is out of date');
+    await subscribe(env, 'a@example.com', new Date(`${day}T10:00:00Z`));
+    await linkPage(env, 'confirm', tokenIn(out.pop()), 'POST', new Date(`${day}T10:01:00Z`));
+    assert.equal(list().length, 1);
+  }
+});
+test('an old link never makes a false promise after the Resend key changes', async () => {
+  const { env, out, list } = setup();
+  await before(env, 'a@example.com', 'old');
+  await moveToResend(env);
+  env.RESEND_API_KEY = 'new key';
+  await join(env, out, 'a@example.com');
+  for (let i = 0; i < 2; i++) assert.match(await (await linkPage(env, 'unsubscribe', 'old', 'POST')).text(), /out of date/);
+  assert.equal(list().length, 1);
+});
+test('a bad key is not mistaken for refused addresses', async () => {
+  const { env, out } = setup();
+  for (let i = 0; i < 25; i++) await before(env, `${i}@example.com`, `t${i}`);
+  await decide(env, 1);
+  const good = env.RESEND;
+  env.RESEND = async () => { throw Object.assign(new Error('API key is invalid'), { status: 400 }); };
+  await moveToResend(env, at('15:00'));
+  env.RESEND = good;
+  for (const t of ['15:10', '15:20']) {
+    await moveToResend(env, at(t));
+    await notify(env, at(t));
+  }
+  assert.equal(out.length, 25);
 });
 test('an address Resend refuses holds up nobody else, and is tried again', async () => {
   const { env, out, list } = setup();

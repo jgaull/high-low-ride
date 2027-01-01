@@ -1,6 +1,6 @@
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
-import { addToList, deleteUnsubscribed, draft, isDraft, removeFromList, send, sendDraft } from './resend.js';
+import { addToList, canReadList, deleteUnsubscribed, draft, isDraft, removeFromList, send, sendDraft } from './resend.js';
 
 export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
@@ -140,6 +140,7 @@ export async function notify(env, now = new Date()) {
 export async function moveToResend(env, now = new Date()) {
   // People who were refused go last, longest ago first, so they're tried again without delaying anyone.
   const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE confirmed_at IS NOT NULL ORDER BY refused_at LIMIT ?').bind(PER_RUN).all();
+  let checked = false;
   for (const { email, token } of results) {
     try {
       const contact = await addToList(env, email);
@@ -147,8 +148,9 @@ export async function moveToResend(env, now = new Date()) {
       await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
     } catch (e) {
       console.error('Moving a subscriber to Resend failed, will retry:', e.message);
-      // One refused address shouldn't hold up the rest. Anything else would fail for everyone.
-      if (![400, 422].includes(e.status)) return;
+      // One refused address shouldn't hold up the rest. Anything else would fail for everyone,
+      // and so would a bad key, which Resend also answers with 400.
+      if (![400, 422].includes(e.status) || !(checked ||= await canReadList(env))) return;
       await env.DB.prepare('UPDATE subscribers SET refused_at = ? WHERE token = ?').bind(now.toISOString(), token).run();
     }
   }
@@ -214,19 +216,18 @@ async function confirmPage(env, token, method, now) {
 async function oldUnsubscribePage(env, token, method) {
   const find = (sql) => token && env.DB.prepare(sql).bind(token).first();
   const moved = await find('SELECT contact FROM old_links WHERE token = ?');
-  const known = moved || await find('SELECT 1 FROM subscribers WHERE token = ?');
-  if (known && method !== 'POST') return page('Stop the emails?', 'You won’t hear from us when the ride is on.', 'Unsubscribe');
-  if (known) {
-    let gone = true;
-    try {
-      if (moved) gone = await removeFromList(env, moved.contact);
-    } catch (e) {
-      console.error('Unsubscribing failed:', e.message);
-      return page('That didn’t go through', 'Try again in a few minutes.', 'Unsubscribe', 502);
-    }
-    for (const table of ['old_links', 'subscribers']) await env.DB.prepare(`DELETE FROM ${table} WHERE token = ?`).bind(token).run();
-    // Nobody by that ID usually means they already left. Don't promise it, in case they signed up again and we lost track.
-    if (!gone) return page('That link is out of date', 'You’re probably off the list already. If you still hear from us, use the link in our latest email.');
+  const waiting = await find('SELECT 1 FROM subscribers WHERE token = ?');
+  if ((moved || waiting) && method !== 'POST') return page('Stop the emails?', 'You won’t hear from us when the ride is on.', 'Unsubscribe');
+  let removed = Boolean(waiting);
+  try {
+    // The row in old_links stays, so the link still works if they come back.
+    if (moved && await removeFromList(env, moved.contact)) removed = true;
+  } catch (e) {
+    console.error('Unsubscribing failed:', e.message);
+    return page('That didn’t go through', 'Try again in a few minutes.', 'Unsubscribe', 502);
   }
-  return page('You’re off the list', 'We won’t email you again. You can always check the site at 8 a.m.');
+  if (waiting) await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
+  // Only promise it when we took someone off. They may be on the list in a way this link doesn't know about.
+  return removed ? page('You’re off the list', 'We won’t email you again. You can always check the site at 8 a.m.')
+    : page('That link is out of date', 'You’re probably off the list already. If you still hear from us, use the link in our latest email.');
 }
