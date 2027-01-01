@@ -15,7 +15,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and three of its pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
@@ -86,6 +86,10 @@ The job has no timer on purpose. GitHub turns timers off in public repositories 
 To set it up, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) on GitHub with access to only this repository and one permission, Actions: Read and write. Then run `npx wrangler secret put GITHUB_TOKEN`. When the token expires, posts go back to the picture until you make another. To turn videos off, delete the secret.
 
 To see one without posting it: start the site, then run `node social/video.mjs 2026-12-31 out.mp4` followed by the address it printed. Needs Google Chrome and ffmpeg.
+
+### The “What is the High Low Ride?” album
+
+A separate album that isn’t about any one ride, for when the account needs something to show: a sunset video, what a High Low is, how rare it is, and where to sign up. Nothing posts it. Most of its words come from the page’s own sections; the rest are at the top of `social/intro.mjs`. To remake it after the art or the words change, start the site, then run `node social/intro.mjs` with the address it printed. The files go in `social/intro/`, which isn’t in Git. Needs Google Chrome and ffmpeg.
 
 ### The account
 
