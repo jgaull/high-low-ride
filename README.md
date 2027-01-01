@@ -15,7 +15,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and pictures and post the “What is the High Low Ride?” album (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).

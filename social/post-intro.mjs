@@ -43,7 +43,8 @@ if (!process.stdin.isTTY) throw new Error('Run this in a terminal, so it can ask
 
 let hide = false;
 const screen = new Writable({ write(chunk, _, done) { if (!hide) process.stdout.write(chunk); done(); } });
-const ask = createInterface({ input: process.stdin, output: screen, terminal: true });
+// No history, or the Up arrow would show the secret.
+const ask = createInterface({ input: process.stdin, output: screen, terminal: true, historySize: 0 });
 // Ctrl-C ends the current or next question with an error, so the release still gets deleted.
 const stop = new AbortController();
 ask.on('SIGINT', () => stop.abort());
