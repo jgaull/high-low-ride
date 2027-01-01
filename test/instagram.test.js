@@ -8,7 +8,7 @@ const at = (t) => new Date(`2026-09-04T${t}:00Z`); // 15:00Z is 8 a.m.
 const JPEG = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
 // A pretend Instagram. `fail` maps a kind of request to what goes wrong with it, once.
 async function setup({ ride = 1, state = 'FINISHED' } = {}) {
-  const ig = { shots: [], albums: [], pages: 0, state, posts: [], calls: [], drafts: 0, fail: {} };
+  const ig = { shots: [], albums: [], pages: 0, state, posts: [], calls: [], drafts: 0, fail: {}, accounts: [{ id: '7', username: 'highlowridesf' }] };
   const env = { DB: localDb(), SITE: 'https://test', INSTAGRAM_TOKEN: 'first', BROWSER: { quickAction: async (_action, options) => {
     ig.shots.push(options.url);
     const fail = ig.fail.picture;
@@ -16,12 +16,11 @@ async function setup({ ride = 1, state = 'FINISHED' } = {}) {
     return fail ? new Response('Browser time limit exceeded for today', { status: 429 }) : new Response(JPEG);
   } }, INSTAGRAM: async (token, method, path, params) => {
     const kind = path.split('/').pop();
-    ig.calls.push({ token, kind, params });
+    ig.calls.push({ token, kind, path, params });
     const fail = ig.fail[kind];
     delete ig.fail[kind];
     if (fail === 'before') throw new Error('down');
-    if (kind === 'refresh_access_token') return { access_token: `${params.access_token}+` };
-    if (kind === 'me') return { user_id: '7' };
+    if (kind === 'assigned_instagram_accounts') return { data: ig.accounts };
     if (kind === 'media' && params.is_carousel_item) return { id: `page${++ig.pages}` };
     if (kind === 'media') {
       if (ig.fail.album > 0 && ig.fail.album--) throw new Error('pages not ready');
@@ -61,7 +60,7 @@ test('nothing is posted without a ride, too late, or without a token', async () 
   }
 });
 test('a failure at any step is retried and never posts twice', async () => {
-  for (const [kind, how] of [['picture', 'before'], ['me', 'before'], ['media', 'before'], ['draft1', 'before'], ['media_publish', 'before'], ['media_publish', 'after']]) {
+  for (const [kind, how] of [['picture', 'before'], ['assigned_instagram_accounts', 'before'], ['media', 'before'], ['draft1', 'before'], ['media_publish', 'before'], ['media_publish', 'after']]) {
     const { env, ig } = await setup();
     ig.fail[kind] = how;
     await post(env, at('15:00'));
@@ -109,22 +108,15 @@ test('a slow draft is waited for and a rejected one is replaced', async () => {
   await post(env, at('15:20'));
   assert.deepEqual(ig.posts, ['draft2']);
 });
-test('the token is refreshed weekly, even without a ride, and a new secret replaces it', async () => {
-  const { env, ig } = await setup({ ride: 0 });
-  const refreshed = () => ig.calls.filter((c) => c.kind === 'refresh_access_token').map((c) => c.token);
-  const day = (n) => new Date(at('10:00').getTime() + n * 86_400_000);
-  await post(env, day(0));
-  await post(env, day(6));
-  assert.deepEqual(refreshed(), []);
-  ig.fail.refresh_access_token = 'before';
-  await post(env, day(7)); // fails
-  await post(env, day(8)); // retried with the same token
-  await post(env, day(9));
-  await post(env, day(15));
-  assert.deepEqual(refreshed(), ['first', 'first', 'first+']);
-  env.INSTAGRAM_TOKEN = 'second';
-  await post(env, day(16));
-  assert.equal((await env.DB.prepare('SELECT token FROM instagram_token').first()).token, 'second');
+test('it only ever posts to our own account', async () => {
+  const { env, ig } = await setup();
+  ig.accounts = [{ id: '8', username: 'someoneelse' }];
+  await post(env, at('15:00'));
+  assert.equal(ig.calls.length, 1);
+  ig.accounts.push({ id: '7', username: 'highlowridesf' });
+  await post(env, at('15:10'));
+  assert.deepEqual(ig.posts, ['draft1']);
+  assert.ok(ig.calls.filter((c) => c.kind.startsWith('media')).every((c) => c.path.startsWith('v27.0/7/')));
 });
 test('real requests carry the token, and errors never show it', async (t) => {
   const { env } = await setup();
@@ -133,9 +125,8 @@ test('real requests carry the token, and errors never show it', async (t) => {
   const calls = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: { message: 'Bad token' } }, { status: 400 }));
   await post(env, at('15:00'));
   const [url, init] = calls.mock.calls[0].arguments;
-  assert.equal(String(url), 'https://graph.instagram.com/v27.0/me?fields=user_id');
+  assert.equal(String(url), 'https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?fields=id%2Cusername');
   assert.equal(init.headers.Authorization, 'Bearer first');
-  await post(env, new Date('2026-09-14T15:00:00Z')); // a refresh, which has the token in its address
   const text = logged.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
   assert.match(text, /400: Bad token/);
   assert.doesNotMatch(text, /first/);

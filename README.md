@@ -54,9 +54,15 @@ On a ride day the Worker makes the first picture, gives it an address on this si
 
 The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome.
 
-The account must be a Business or Creator account. At [developers.facebook.com](https://developers.facebook.com), make an app, add Instagram with Instagram Login, add your account to it, and generate a token with the `instagram_business_basic` and `instagram_business_content_publish` permissions. The token decides which account gets the posts.
+The account must be a Business or Creator account. Its name is `ACCOUNT` in `src/instagram.js`, and nothing is posted to any other. At [developers.facebook.com](https://developers.facebook.com):
 
-Then run `npx wrangler secret put INSTAGRAM_TOKEN`. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete it. The token lasts 60 days, but the Worker refreshes it every week and keeps the new one in the database. If it ever lapses, generate another and set the secret again.
+1. Make an app owned by a business, with the “Manage messaging & content on Instagram” use case. Under “Permissions and features”, add `instagram_basic` and `instagram_content_publish`.
+2. Under App roles, add the account as an Instagram Tester, then accept the invite on instagram.com, under Settings → Website permissions → Apps and websites.
+3. Under Facebook Login for Business → Configurations, make one with a system-user token that never expires, Instagram accounts as its only asset, and those two permissions.
+4. Under “API setup with Unified login”, pick that configuration, set the redirect URL to this site, and generate a token.
+5. Publish the app. Until then, only people with a role on it can see its posts.
+
+Then run `npx wrangler secret put INSTAGRAM_TOKEN`. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete it. If the token stops working, generate another and set the secret again.
 
 ## Deploys
 

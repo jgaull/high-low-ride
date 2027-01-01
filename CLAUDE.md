@@ -29,7 +29,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/email.js` | Signups, CAPTCHA and emails |
 | `src/rsvp.js` | RSVPs and their count |
 | `src/text.js` | Text alerts, sent through Zapier |
-| `src/instagram.js` | The Instagram post on ride days: its pages, caption and token |
+| `src/instagram.js` | The Instagram post on ride days: its account, pages and caption |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
 | `test/` | Tests for `decide.js`, `email.js`, `rsvp.js`, `text.js` and `instagram.js`, one file each |

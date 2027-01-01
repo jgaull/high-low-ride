@@ -13,7 +13,7 @@ const env = {
   // Instagram posts are printed here instead of sent.
   INSTAGRAM: async (_token, _method, path, params) => {
     if (path.endsWith('/media')) console.log(`\n--- Instagram ${params.caption ? `album\n${params.caption}` : `page: ${params.image_url}`}\n---`);
-    return { id: 'local', user_id: 'local', status_code: 'FINISHED', access_token: 'local' };
+    return { id: 'local', status_code: 'FINISHED', data: [{ id: 'local', username: 'highlowridesf' }] };
   },
   // Stands in for the picture, which needs Cloudflare's browser. See the real one at /instagram?date=2026-12-31.
   BROWSER: { quickAction: async () => new Response(await readFile(new URL('public/og.jpg', import.meta.url))) },
