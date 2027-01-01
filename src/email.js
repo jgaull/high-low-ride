@@ -5,8 +5,9 @@ import { addToList, canReadList, deleteUnsubscribed, draft, isDraft, removeFromL
 export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
-// Cloudflare's free plan allows 50 outside requests per run. Moving someone to Resend takes two, and the forecast uses a few.
-const PER_RUN = 18;
+// How many people to move to Resend per run. Each takes two or three outside requests and three database queries,
+// and Cloudflare's free plan allows 50 outside requests per run. Small enough to leave room for everything else.
+const PER_RUN = 10;
 
 const site = (env) => env.SITE ?? 'https://highlow.bike';
 
@@ -136,12 +137,15 @@ export async function notify(env, now = new Date()) {
   }
 }
 
+// Whether Resend turned down this one address. Anything else would fail for everyone, and so would a bad key,
+// which Resend also answers with 400.
+const refused = async (env, e) => [400, 422].includes(e.status) && await canReadList(env);
+
 // Moves the people who signed up before Resend kept the list, then deletes them here.
 // Once subscribers is empty on the live site, this and everything else that reads it can go.
 export async function moveToResend(env, now = new Date()) {
   // People who were refused go last, longest ago first, so they're tried again without delaying anyone.
   const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE confirmed_at IS NOT NULL AND left_at IS NULL ORDER BY refused_at LIMIT ?').bind(PER_RUN).all();
-  let checked = false;
   for (const { email, token } of results) {
     try {
       const contact = await addToList(env, email);
@@ -149,9 +153,7 @@ export async function moveToResend(env, now = new Date()) {
       await env.DB.prepare('DELETE FROM subscribers WHERE token = ? AND left_at IS NULL').bind(token).run();
     } catch (e) {
       console.error('Moving a subscriber to Resend failed, will retry:', e.message);
-      // One refused address shouldn't hold up the rest. Anything else would fail for everyone,
-      // and so would a bad key, which Resend also answers with 400.
-      if (![400, 422].includes(e.status) || !(checked ||= await canReadList(env))) break;
+      if (!await refused(env, e)) break; // one refused address shouldn't hold up the rest
       await env.DB.prepare('UPDATE subscribers SET refused_at = ? WHERE token = ?').bind(now.toISOString(), token).run();
     }
   }
@@ -161,13 +163,14 @@ export async function moveToResend(env, now = new Date()) {
 // After the move, so it also catches someone who unsubscribed while they were being moved, or when we never heard back from Resend.
 async function removeLeavers(env) {
   const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE left_at IS NOT NULL LIMIT 5').all();
-  try {
-    for (const { email, token } of results) {
+  for (const { email, token } of results) {
+    try {
       await removeFromList(env, email);
-      await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
+    } catch (e) {
+      // If Resend refuses the address, it can't be on the list, so there's nothing to remove.
+      if (!await refused(env, e)) return console.error('Removing someone who unsubscribed failed, will retry:', e.message);
     }
-  } catch (e) {
-    console.error('Removing someone who unsubscribed failed, will retry:', e.message);
+    await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
   }
 }
 

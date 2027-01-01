@@ -159,7 +159,7 @@ test('earlier subscribers all move before the ride email goes out', async () => 
   await notify(env, at('15:00'));
   assert.deepEqual([(await rows(env, 'subscribers')).length, out.length], [45, 0]);
   fix();
-  for (const t of ['15:10', '15:20', '15:30']) {
+  for (const t of ['15:10', '15:20', '15:30', '15:40', '15:50']) {
     assert.equal(out.length, 0);
     await moveToResend(env);
     await notify(env, at(t));
@@ -242,7 +242,7 @@ test('a bad key is not mistaken for refused addresses', async () => {
   env.RESEND = async () => { throw Object.assign(new Error('API key is invalid'), { status: 400 }); };
   await moveToResend(env, at('15:00'));
   env.RESEND = good;
-  for (const t of ['15:10', '15:20']) {
+  for (const t of ['15:10', '15:20', '15:30']) {
     await moveToResend(env, at(t));
     await notify(env, at(t));
   }
@@ -289,6 +289,27 @@ test('the ride email waits until someone who left is really gone', async () => {
   await moveToResend(env, at('15:10'));
   await notify(env, at('15:10'));
   assert.deepEqual(out.map((e) => e.to), ['a@example.com']);
+});
+test('someone leaving whose address Resend refuses holds up nobody, but a bad key does', async () => {
+  const { env, out } = setup();
+  await join(env, out, 'a@example.com');
+  for (const n of ['bad', 'c']) await before(env, `${n}@example.com`, n);
+  await decide(env, 1);
+  for (const n of ['bad', 'c']) await linkPage(env, 'unsubscribe', n, 'POST');
+  const good = env.RESEND;
+  const run = async (t, refuses) => {
+    env.RESEND = async (...args) => {
+      if (refuses(args)) throw Object.assign(new Error('refused'), { status: 400 });
+      return good(...args);
+    };
+    await moveToResend(env, at(t));
+    await notify(env, at(t));
+  };
+  await run('15:00', () => true);
+  assert.deepEqual([out.length, (await rows(env, 'subscribers')).length], [0, 2]);
+  await run('15:10', ([, , path]) => path.includes('bad'));
+  assert.deepEqual(out.map((e) => e.to), ['a@example.com']);
+  assert.equal((await rows(env, 'subscribers')).length, 0);
 });
 test('an address Resend refuses holds up nobody else, and is tried again', async () => {
   const { env, out, list } = setup();
