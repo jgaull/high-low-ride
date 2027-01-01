@@ -7,6 +7,8 @@ import { localDb } from './local-db.mjs';
 const env = {
   DB: localDb(fileURLToPath(new URL('.dev.db', import.meta.url))),
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
+  // Made up, so the text signup shows. Nothing is ever sent to it.
+  ZAPIER_EMAIL: 'zapier@example.com',
   // Emails are printed here instead of sent.
   SEND: async (_env, email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`),
 };

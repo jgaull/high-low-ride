@@ -11,3 +11,6 @@ export const RIDE = {
   trustHours: 24, // if the weather service is down, a forecast this recent still counts
   lastEmailHour: 19, // no ride emails from 7 p.m. on, it's too late to be useful
 };
+
+// Riders text this number to sign up.
+export const TEXT_NUMBER = '+14153846575';
