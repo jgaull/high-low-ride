@@ -3,7 +3,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "highlow.bike", "custom_domain": true }],
-  "assets": { "directory": "./public" },
+  // The binding lets the Discord post read its pictures from there.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
   // Cron runs in UTC, so check every 10 minutes; the code works out San Francisco time.
   "triggers": { "crons": ["*/10 * * * *"] },
   // Takes the picture for the Instagram post.

@@ -1,51 +1,120 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDb } from '../local-db.mjs';
-import { message, postToDiscord } from '../src/discord.js';
+import { postToDiscord } from '../src/discord.js';
+import { caption, pages, post } from '../src/instagram.js';
 
 const WEBHOOK = 'https://discord.example/api/webhooks/1/made-up';
-const at = (t) => new Date(`2026-09-04T${t}:00Z`); // 15:00Z is 8 a.m.
-function setup(more) {
-  const out = [];
-  const env = { DB: localDb(), DISCORD_WEBHOOK: WEBHOOK, DISCORD: async (address, body) => { out.push({ address, body }); }, ...more };
-  return { env, out };
+const DATE = '2026-09-04';
+const at = (t) => new Date(`${DATE}T${t}:00Z`); // 15:00Z is 8 a.m.
+const PICTURE = new Uint8Array([0xff, 0xd8, 1]);
+const text = (data) => new TextDecoder().decode(data);
+const names = (files) => files.map((f) => f.name);
+const STILLS = ['ride.jpg', 'what.jpg', 'next.jpg'];
+async function setup({ ride = 1, ...more } = {}) {
+  const out = [], shots = [];
+  const env = {
+    DB: localDb(), DISCORD_WEBHOOK: WEBHOOK,
+    DISCORD: async (address, message, files) => { out.push({ address, message, files }); },
+    ASSETS: { fetch: async (url) => new Response(`asset ${new URL(url).pathname}`) },
+    BROWSER: { quickAction: async (_action, { url }) => { shots.push(url); return new Response(PICTURE); } },
+    ...more,
+  };
+  if (ride !== null) await env.DB.prepare('INSERT INTO decisions VALUES (?, ?, 60.8, 0, 5, ?)').bind(DATE, ride, at('15:00').toISOString()).run();
+  return { env, out, shots };
 }
-const decide = (env, ride) => env.DB.prepare('INSERT INTO decisions VALUES (?, ?, 61, 0, 5, ?)').bind('2026-09-04', ride, at('15:00').toISOString()).run();
+// A pretend GitHub. `ready` says whether the video is there yet.
+function github(t) {
+  const gh = { ready: false, started: 0 };
+  t.mock.method(globalThis, 'fetch', async (url, { method } = {}) => {
+    if (method === 'POST') { gh.started++; return new Response(null, { status: 204 }); }
+    assert.match(String(url), /2026-09-04\.mp4$/);
+    return gh.ready ? new Response(method === 'HEAD' ? null : 'the video') : new Response(null, { status: 404 });
+  });
+  return gh;
+}
 
-test('posts once, and only after the call', async () => {
-  const { env, out } = setup();
-  await postToDiscord(env, at('15:00'));
-  assert.equal(out.length, 0);
-  await decide(env, 1);
-  await postToDiscord(env, at('15:00'));
-  await postToDiscord(env, at('15:10'));
-  assert.deepEqual(out, [{ address: WEBHOOK, body: { content: message(env), allowed_mentions: { parse: [] } } }]);
-  assert.equal(message(env), '**The ride is on tonight!** Meet at Duboce Park. Details and RSVP: https://highlow.bike');
+test('posts once, with the four pages and the caption Instagram gets', async () => {
+  const { env, out, shots } = await setup();
+  for (const time of ['15:00', '15:10', '20:00']) await postToDiscord(env, at(time));
+  assert.equal(out.length, 1);
+  const [{ address, message, files }] = out;
+  assert.equal(address, WEBHOOK);
+  assert.deepEqual(message, { content: caption(60.8), allowed_mentions: { parse: [] } });
+  assert.deepEqual(names(files), [`${DATE}.jpg`, ...STILLS]);
+  assert.deepEqual(files.map((f) => f.alt), pages(DATE).map(([, alt]) => alt));
+  assert.deepEqual(new Uint8Array(files[0].data), PICTURE);
+  assert.deepEqual(files.slice(1).map((f) => text(f.data)), STILLS.map((name) => `asset /instagram/${name}`));
+  assert.equal(shots.length, 1);
 });
-test('no post when the ride is off, it is too late or there is no webhook', async () => {
-  for (const [ride, now, more] of [[0, at('15:00')], [1, new Date('2026-09-05T02:00:00Z')], [1, at('15:00'), { DISCORD_WEBHOOK: undefined }]]) {
-    const { env, out } = setup(more);
-    await decide(env, ride);
+test('Instagram reuses the picture made for Discord', async () => {
+  const { env, out, shots } = await setup({
+    INSTAGRAM_TOKEN: 'token', INSTAGRAM: async () => ({ id: '7', status_code: 'FINISHED', data: [{ id: '7', username: 'highlowridesf' }] }),
+  });
+  await postToDiscord(env, at('15:00'));
+  await post(env, at('15:00'));
+  assert.equal(out.length, 1);
+  assert.equal(shots.length, 1);
+});
+test('no post before the call, when the ride is off, when it is too late or without a webhook', async () => {
+  for (const [more, now] of [[{ ride: null }, at('15:00')], [{ ride: 0 }, at('15:00')], [{}, new Date('2026-09-05T02:00:00Z')], [{ DISCORD_WEBHOOK: undefined }, at('15:00')]]) {
+    const { env, out } = await setup(more);
     await postToDiscord(env, now);
     assert.equal(out.length, 0);
   }
 });
-test('a failed post does not throw, and is retried', async (t) => {
-  t.mock.method(console, 'error', () => {});
-  const { env, out } = setup();
-  await decide(env, 1);
-  const good = env.DISCORD;
-  env.DISCORD = async () => { throw new Error('down'); };
+test('waits for the video, which only gets started once', async (t) => {
+  const gh = github(t);
+  const { env, out, shots } = await setup({ GITHUB_TOKEN: 'token' });
   await postToDiscord(env, at('15:00'));
-  env.DISCORD = good;
   await postToDiscord(env, at('15:10'));
+  assert.equal(out.length, 0);
+  gh.ready = true;
   await postToDiscord(env, at('15:20'));
-  assert.equal(out.length, 1);
+  assert.deepEqual(names(out[0].files), [`${DATE}.mp4`, ...STILLS]);
+  assert.equal(text(out[0].files[0].data), 'the video');
+  assert.equal(out[0].files[0].type, 'video/mp4');
+  assert.equal(gh.started, 1);
+  assert.equal(shots.length, 0);
+});
+test('a video that is not there in time is swapped for the picture', async (t) => {
+  const gh = github(t);
+  const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
+  await postToDiscord(env, at('15:00'));
+  gh.ready = true; // finished just too late, so Instagram gets the picture too
+  await postToDiscord(env, at('15:25'));
+  assert.equal(names(out[0].files)[0], `${DATE}.jpg`);
+});
+test('a late post has what Instagram has', async (t) => {
+  const gh = github(t);
+  gh.ready = true;
+  for (const [video, first] of [['used', `${DATE}.mp4`], ['failed', `${DATE}.jpg`], [null, `${DATE}.jpg`]]) {
+    const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
+    await env.DB.prepare('INSERT INTO instagram_posts (date, video, posted_at) VALUES (?, ?, ?)').bind(DATE, video, at('15:20').toISOString()).run();
+    await postToDiscord(env, at('18:00'));
+    assert.equal(names(out[0].files)[0], first);
+  }
+  assert.equal(gh.started, 0);
+});
+test('a failure at any step does not throw, and is retried', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const broken = {
+    DISCORD: async () => { throw new Error('down'); },
+    ASSETS: { fetch: async () => new Response('', { status: 404 }) },
+    BROWSER: { quickAction: async () => new Response('limit', { status: 429 }) },
+  };
+  for (const part of Object.keys(broken)) {
+    const { env, out } = await setup();
+    await postToDiscord({ ...env, [part]: broken[part] }, at('15:00'));
+    assert.equal(out.length, 0, part);
+    await postToDiscord(env, at('15:10'));
+    await postToDiscord(env, at('15:20'));
+    assert.equal(out.length, 1, part);
+  }
 });
 test('if the database fails too, the log has both errors and does not promise a retry', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
-  const { env, out } = setup({ DISCORD: async () => { throw new Error('Discord down'); } });
-  await decide(env, 1);
+  const { env } = await setup({ DISCORD: async () => { throw new Error('Discord down'); } });
   const { prepare } = env.DB;
   env.DB.prepare = (sql) => (sql.startsWith('DELETE') ? { bind: () => ({ run: async () => { throw new Error('D1 down'); } }) } : prepare(sql));
   await postToDiscord(env, at('15:00'));
@@ -53,29 +122,30 @@ test('if the database fails too, the log has both errors and does not promise a 
   assert.equal(lines.length, 2);
   assert.match(lines[0], /Discord down/);
   assert.match(lines[1], /won’t be tried again today.*D1 down/);
-  assert.equal(out.length, 0);
 });
-test('the webhook gets JSON, and its address stays out of the logs', async (t) => {
+test('the webhook gets the files the way Discord expects, and its address stays out of the logs', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
   const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
-  const post = async (more) => {
-    const { env } = setup({ DISCORD: undefined, ...more });
-    await decide(env, 1);
-    await postToDiscord(env, at('15:00'));
-    return env;
-  };
-  const env = await post();
-  const [url, init] = fetched.mock.calls[0].arguments;
+  const send = async (more) => postToDiscord((await setup({ DISCORD: undefined, ...more })).env, at('15:00'));
+  await send();
+  const [url, { method, body }] = fetched.mock.calls[0].arguments;
   assert.equal(String(url), `${WEBHOOK}?wait=true`);
-  assert.equal(init.method, 'POST');
-  assert.equal(JSON.parse(init.body).content, message(env));
+  assert.equal(method, 'POST');
+  const message = JSON.parse(body.get('payload_json'));
+  assert.equal(message.content, caption(60.8));
+  assert.deepEqual(message.attachments, pages(DATE).map(([name, alt], id) => ({ id, filename: `${name}.jpg`, description: alt })));
+  assert.ok(message.attachments.every((a) => a.description.length <= 1024)); // Discord's limit
+  for (const [i, name] of [`${DATE}.jpg`, ...STILLS].entries()) {
+    assert.equal(body.get(`files[${i}]`).name, name);
+    assert.equal(body.get(`files[${i}]`).type, 'image/jpeg');
+  }
   assert.equal(log.mock.callCount(), 0);
 
   fetched.mock.mockImplementation(async () => new Response('', { status: 404 }));
-  await post();
+  await send();
   fetched.mock.mockImplementation(async (u) => { throw new TypeError(`cannot load ${u}`); });
-  await post();
-  await post({ DISCORD_WEBHOOK: 'made-up, not an address' });
+  await send();
+  await send({ DISCORD_WEBHOOK: 'made-up, not an address' });
   const lines = log.mock.calls.map((c) => c.arguments.join(' '));
   assert.equal(lines.length, 3);
   assert.match(lines[0], /404/);

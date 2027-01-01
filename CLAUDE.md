@@ -30,7 +30,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/resend.js` | Requests to Resend, which sends the emails and keeps the list |
 | `src/rsvp.js` | RSVPs and their count |
 | `src/text.js` | Text alerts, sent through Zapier |
-| `src/discord.js` | The Discord post on ride days |
+| `src/discord.js` | The Discord post on ride days: the same pages and caption as Instagram's |
 | `src/instagram.js` | The Instagram post on ride days: its account, pages and caption |
 | `src/video.js` | Having GitHub make that post's video, and checking that it's there |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |

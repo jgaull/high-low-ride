@@ -61,7 +61,7 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Discord
 
-Off until the secret below is set. On a ride day the Worker posts once to one Discord channel, soon after 8 a.m. If Discord doesn’t answer, it tries again every 10 minutes until 7 p.m. The post never pings anyone; people who want an alert can turn on notifications for the channel. It’s free.
+Off until the secret below is set. On a ride day the Worker posts once to one Discord channel, with the same four pages and caption as the Instagram post (see “Instagram” below), uploaded as files. It works without Instagram being set up. It goes out as soon as the first page is ready: a few minutes after 8 a.m. with the picture, or up to half an hour after with the video. If anything fails, it tries again every 10 minutes until 7 p.m. If Instagram turns the video down, Discord may already have it while Instagram gets the picture. The post never pings anyone; people who want an alert can turn on notifications for the channel. It’s free.
 
 To set it up, open the channel’s settings in Discord, then Integrations → Webhooks → New Webhook. The name and picture you give it are what the posts show. Copy its URL, then run `npx wrangler secret put DISCORD_WEBHOOK` and paste it in. Set before 7 p.m. on a ride day, it posts within 10 minutes.
 

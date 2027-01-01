@@ -45,7 +45,7 @@ Bring lights and something to share. RSVP at highlow.bike`;
 
 // A screenshot of public/instagram.html with the ride's date on it. It's saved, so Instagram's download, or anyone
 // else's, can't use up the browser time.
-async function makePicture(env, date) {
+export async function makePicture(env, date) {
   const r = await env.BROWSER.quickAction('screenshot', {
     url: `${site(env)}/instagram?date=${date}`,
     viewport: { width: 1080, height: 1350 },
@@ -59,6 +59,7 @@ async function makePicture(env, date) {
   await env.DB.prepare(
     'INSERT INTO instagram_posts (date, picture) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET picture = excluded.picture',
   ).bind(date, jpeg.toString('base64')).run();
+  return jpeg;
 }
 
 // Where Instagram downloads it: /instagram/2026-12-31.jpg
@@ -71,7 +72,7 @@ export async function picture(db, pathname) {
 
 // The album, in order. Only the first page changes; social/slides.mjs makes the others.
 // Instagram crops every page to the shape of the first, so they're all 1080 by 1350.
-const pages = (date) => [
+export const pages = (date) => [
   [date, 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.'],
   ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of warm nights in the city. Only if there’s a High Low. Meet at 7:30 p.m. at Duboce Park, at Duboce and Steiner. Roll out at 8 p.m. with lights and something to share. Half riding, half chillin’. No rider left behind. Any day: find out at 8 a.m. We’ll let you know the day of the ride.'],
   ['what', 'What is a High Low? One of those rare warm nights in San Francisco. You can shed one of your layers without fear of freezing in Karl’s icy grasp. Warm: tomorrow’s low is 58° or warmer (a high low). Dry: 30% chance of rain or less. Calm: steady wind of 8 mph or less.'],
@@ -79,9 +80,10 @@ const pages = (date) => [
 ];
 
 // Whether the first page is the video: true, false, or null to look again on the next run.
-async function useVideo(env, date, video, age) {
+// discord.js asks too, and can do so after Instagram already has the video.
+export async function useVideo(env, date, video, age) {
   if (!env.GITHUB_TOKEN || video === 'failed' || age >= VIDEO_WAIT) return false;
-  if (video === 'asked') return (await videoReady(date)) || null;
+  if (video) return (await videoReady(date)) || null;
   await startVideo(env, date);
   await env.DB.prepare(
     "INSERT INTO instagram_posts (date, video) VALUES (?, 'asked') ON CONFLICT(date) DO UPDATE SET video = excluded.video",
