@@ -12,8 +12,9 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
+- `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts, and `slides.mjs`, which makes two of the Instagram pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and two of its pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
@@ -59,11 +60,25 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Instagram
 
-Off until the secret below is set. Each post is an album of three pictures. Only the first changes: it has the date on it.
+Off until the secret below is set. Each post is an album of three pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
 
-On a ride day the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
+On a ride day, unless the first page is a video, the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
 
 The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
+
+### The video
+
+Off until the secret below is set. When a ride is called, `src/video.js` starts a job on GitHub (`.github/workflows/video.yml`). The job opens `/instagram` on the live site in Chrome, records 8 seconds with ffmpeg, checks the result, and adds it to this repository’s `instagram` release as `2026-12-31.mp4`. Each video replaces the last. GitHub Actions is free for public repositories.
+
+The Worker looks for that day’s file every 10 minutes, and makes the album only once the file is there and Instagram has processed it. The picture goes out instead if the file isn’t there 25 minutes after the call, or if Instagram rejects the video or still hasn’t processed it an hour after the call.
+
+The job has no timer on purpose. GitHub turns timers off in public repositories after 60 days without activity, and has blocked a popular tool for getting around that.
+
+To set it up, make a [fine-grained token](https://github.com/settings/personal-access-tokens/new) on GitHub with access to only this repository and one permission, Actions: Read and write. Then run `npx wrangler secret put GITHUB_TOKEN`. When the token expires, posts go back to the picture until you make another. To turn videos off, delete the secret.
+
+To see one without posting it: start the site, then run `node social/video.mjs 2026-12-31 out.mp4` followed by the address it printed. Needs Google Chrome and ffmpeg.
+
+### The account
 
 The account must be a Business or Creator account. Its name is `ACCOUNT` in `src/instagram.js`, and nothing is posted to any other. At [developers.facebook.com](https://developers.facebook.com):
 

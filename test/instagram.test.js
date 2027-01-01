@@ -140,6 +140,7 @@ test('a page gets minutes, and a whole run still ends before the next one', asyn
   await post(env, at('15:00'));
   const pages = waits.slice(1, 4), others = [waits[0], ...waits.slice(4)];
   assert.deepEqual([pages.length, others.length], [3, 4]);
+  others.push(others[0], 15_000); // with a video, two more requests
   assert.ok(Math.min(...pages) >= 5 * 60_000);
   assert.ok(Math.max(...pages) + others.reduce((a, b) => a + b) < 9 * 60_000);
 });
@@ -152,4 +153,91 @@ test('a picture from a day that never got posted is cleared on the next ride day
   await post(env, new Date('2026-09-09T15:00:00Z'));
   assert.deepEqual(await kept(), ['2026-09-09']);
   assert.equal(ig.posts.length, 0);
+});
+
+// With a video. `gh` is a pretend GitHub: `ready` is whether the file has been uploaded.
+async function filmed(t, { ready = false, start = 204 } = {}) {
+  const made = await setup(), gh = { ready, start, started: [], looked: [] };
+  made.env.GITHUB_TOKEN = 'gh-secret';
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method === 'POST') { gh.started.push([url, init]); return new Response(null, { status: gh.start }); }
+    gh.looked.push(url);
+    return new Response(null, { status: gh.ready ? 200 : 404 });
+  });
+  const firsts = () => made.ig.calls.filter((c) => c.params?.is_carousel_item).filter((_, i) => i % 3 === 0).map((c) => (c.params.video_url ? 'video' : 'picture'));
+  return { ...made, gh, firsts };
+}
+const quiet = (t) => t.mock.method(console, 'error', () => {});
+
+test('the video is asked for once, and nothing goes to Instagram until the file is there', async (t) => {
+  const { env, ig, gh, firsts } = await filmed(t);
+  await post(env, at('15:00'));
+  await post(env, at('15:10'));
+  assert.equal(ig.calls.length, 0);
+  gh.ready = true;
+  await post(env, at('15:20'));
+  await post(env, at('15:30'));
+  assert.equal(gh.started.length, 1);
+  const [url, init] = gh.started[0];
+  assert.equal(url, 'https://api.github.com/repos/jgaull/high-low-ride/actions/workflows/video.yml/dispatches');
+  assert.deepEqual(JSON.parse(init.body), { ref: 'main', inputs: { date: '2026-09-04' } });
+  assert.deepEqual(firsts(), ['video']);
+  const page = ig.calls.find((c) => c.params?.video_url).params;
+  assert.deepEqual(page, { media_type: 'VIDEO', is_carousel_item: 'true', video_url: 'https://github.com/jgaull/high-low-ride/releases/download/instagram/2026-09-04.mp4' });
+  assert.ok(gh.looked.every((u) => u === page.video_url));
+  assert.deepEqual(ig.posts, ['draft1']);
+  assert.equal(ig.shots.length, 0);
+});
+test('a video that never comes, or that GitHub won’t start, means the picture at 8:30', async (t) => {
+  quiet(t);
+  for (const start of [204, 401]) {
+    const { env, ig, firsts } = await filmed(t, { start });
+    for (const m of ['15:00', '15:10', '15:20']) await post(env, at(m));
+    assert.equal(ig.calls.length, 0);
+    await post(env, at('15:30'));
+    assert.deepEqual(firsts(), ['picture']);
+    assert.deepEqual(ig.posts, ['draft1']);
+    t.mock.restoreAll();
+    quiet(t);
+  }
+});
+test('the album waits for the video to be processed', async (t) => {
+  const { env, ig } = await filmed(t, { ready: true });
+  await post(env, at('15:00'));
+  ig.state = 'IN_PROGRESS';
+  await post(env, at('15:10'));
+  assert.equal(ig.albums.length, 0);
+  ig.state = 'FINISHED';
+  await post(env, at('15:20'));
+  assert.equal(ig.pages, 3);
+  assert.deepEqual(ig.posts, ['draft1']);
+});
+test('a video Instagram rejects, or takes over an hour on, is swapped for the picture', async (t) => {
+  quiet(t);
+  for (const [state, until] of [['ERROR', '15:10'], ['IN_PROGRESS', '16:00']]) {
+    const { env, ig, firsts } = await filmed(t, { ready: true });
+    await post(env, at('15:00'));
+    ig.state = state;
+    await post(env, at('15:10'));
+    if (until !== '15:10') await post(env, at(until));
+    assert.equal(ig.posts.length, 0);
+    ig.state = 'FINISHED';
+    await post(env, at('16:10'));
+    assert.deepEqual(firsts(), ['video', 'picture']);
+    assert.equal(ig.posts.length, 1);
+    t.mock.restoreAll();
+    quiet(t);
+  }
+});
+test('a failure at any step with a video never posts twice', async (t) => {
+  quiet(t);
+  for (const [kind, how] of [['assigned_instagram_accounts', 'before'], ['media', 'before'], ['page1', 'before'], ['draft1', 'before'], ['media_publish', 'before'], ['media_publish', 'after']]) {
+    const { env, ig } = await filmed(t, { ready: true });
+    await post(env, at('15:00'));
+    ig.fail[kind] = how;
+    for (const m of ['15:10', '15:20', '15:30', '15:40']) await post(env, at(m));
+    assert.deepEqual(ig.posts, ['draft1'], `${kind} ${how}`);
+    t.mock.restoreAll();
+    quiet(t);
+  }
 });

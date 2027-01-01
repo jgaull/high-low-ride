@@ -2,13 +2,17 @@ import { Buffer } from 'node:buffer';
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
 import { site } from './email.js';
+import { startVideo, videoReady, videoUrl } from './video.js';
 
 const API = 'https://graph.facebook.com';
 const VERSION = 'v27.0';
 const ACCOUNT = 'highlowridesf';
-// Instagram downloads each page before it answers, which can take minutes. The pages go at once and the other four
+// Instagram downloads each page before it answers, which can take minutes. The pages go at once and the other five
 // requests one by one, so a run ends before the next one, 10 minutes later, could post the same album.
-const PAGE_TIMEOUT = 5 * 60_000, TIMEOUT = 45_000;
+const PAGE_TIMEOUT = 5 * 60_000, TIMEOUT = 40_000;
+// Minutes after the call. The post goes out with the picture if the video isn't there by the first, or if Instagram
+// is still working on it at the second.
+const VIDEO_WAIT = 25, VIDEO_LIMIT = 60;
 
 async function graph(token, method, path, params = {}) {
   const url = new URL(`${API}/${path}`);
@@ -73,37 +77,70 @@ const pages = (date) => [
   ['next', 'Can’t make it? Join the next High Low Ride. Learn more at highlow.bike.'],
 ];
 
-async function publish(env, token, { date, low_f: low }, now) {
-  const save = (drafts, album) => env.DB.prepare(
-    'INSERT INTO instagram_posts (date, pages, container) VALUES (?, ?, ?) ON CONFLICT(date) DO UPDATE SET pages = excluded.pages, container = excluded.container',
-  ).bind(date, drafts, album).run();
+// Whether the first page is the video: true, false, or null to look again on the next run.
+async function useVideo(env, date, video, age) {
+  if (!env.GITHUB_TOKEN || video === 'failed' || age >= VIDEO_WAIT) return false;
+  if (video === 'asked') return (await videoReady(date)) || null;
+  await startVideo(env, date);
+  await env.DB.prepare(
+    "INSERT INTO instagram_posts (date, video) VALUES (?, 'asked') ON CONFLICT(date) DO UPDATE SET video = excluded.video",
+  ).bind(date).run();
+  return null;
+}
 
-  const saved = await env.DB.prepare('SELECT pages, container, picture IS NOT NULL AS pictured FROM instagram_posts WHERE date = ?').bind(date).first();
-  let { pages: drafts, container: album } = saved ?? {};
-  if (!saved?.pictured) await makePicture(env, date);
+async function publish(env, token, { date, low_f: low, decided_at: decided }, now) {
+  const age = (now - new Date(decided)) / 60_000;
+  const save = (drafts, album, video) => env.DB.prepare(
+    `INSERT INTO instagram_posts (date, pages, container, video) VALUES (?, ?, ?, ?)
+     ON CONFLICT(date) DO UPDATE SET pages = excluded.pages, container = excluded.container, video = excluded.video`,
+  ).bind(date, drafts, album, video).run();
+
+  const saved = await env.DB.prepare('SELECT pages, container, video, picture IS NOT NULL AS pictured FROM instagram_posts WHERE date = ?').bind(date).first();
+  let { pages: drafts, container: album, video } = saved ?? {};
+  if (!drafts) {
+    const use = await useVideo(env, date, video, age);
+    if (use === null) return;
+    video = use ? 'used' : video === 'failed' ? video : null;
+  }
+  // After any trouble with a video, the next try has the picture.
+  const startOver = () => save(null, null, video && 'failed');
+  if (video !== 'used' && !saved?.pictured) await makePicture(env, date);
   const account = await accountId(env, token);
   const draft = async (params) => (await call(env, token, 'POST', `${VERSION}/${account}/media`, params)).id;
+  const status = async (id) => {
+    const { status_code: state } = await call(env, token, 'GET', `${VERSION}/${id}`, { fields: 'status_code' });
+    return state === 'IN_PROGRESS' && video === 'used' && age >= VIDEO_LIMIT ? 'ERROR' : state;
+  };
   if (!album) {
     const retrying = Boolean(drafts);
-    drafts ??= (await Promise.all(pages(date).map(([name, alt]) => draft({
-      image_url: `${site(env)}/instagram/${name}.jpg`, is_carousel_item: 'true', alt_text: alt,
-    })))).join(',');
-    await save(drafts, null);
+    drafts ??= (await Promise.all(pages(date).map(([name, alt], i) => draft(i === 0 && video === 'used'
+      ? { media_type: 'VIDEO', video_url: videoUrl(date), is_carousel_item: 'true' } // Instagram takes no alt text for videos
+      : { image_url: `${site(env)}/instagram/${name}.jpg`, is_carousel_item: 'true', alt_text: alt })))).join(',');
+    await save(drafts, null, video);
+    // Instagram refuses an album while its video is still being processed.
+    if (video === 'used') {
+      const state = await status(drafts.split(',')[0]);
+      if (state === 'IN_PROGRESS') return;
+      if (state !== 'FINISHED') {
+        await startOver();
+        throw new Error(`the video came back ${state}`);
+      }
+    }
     try {
       album = await draft({ media_type: 'CAROUSEL', children: drafts, caption: caption(low) });
     } catch (e) {
       // The pages may just need longer to process, so they get a second run. After that, start over with new ones.
-      if (retrying) await save(null, null);
+      if (retrying) await startOver();
       throw e;
     }
-    await save(drafts, album);
+    await save(drafts, album, video);
   }
   // Asking before publishing is what prevents a double post: if an earlier try went out but its answer got lost,
   // the status is already PUBLISHED.
-  const { status_code: state } = await call(env, token, 'GET', `${VERSION}/${album}`, { fields: 'status_code' });
+  const state = await status(album);
   if (state === 'IN_PROGRESS') return; // the next run picks it up
   if (state === 'ERROR' || state === 'EXPIRED') {
-    await save(null, null);
+    await startOver();
     throw new Error(`the draft came back ${state}`);
   }
   if (state === 'FINISHED') await call(env, token, 'POST', `${VERSION}/${account}/media_publish`, { creation_id: album });
@@ -118,7 +155,7 @@ export async function post(env, now = new Date()) {
     const { date, hour } = localTime(now);
     if (hour >= RIDE.lastEmailHour) return;
     const ride = await env.DB.prepare(
-      `SELECT date, low_f FROM decisions WHERE date = ? AND ride = 1
+      `SELECT date, low_f, decided_at FROM decisions WHERE date = ? AND ride = 1
        AND NOT EXISTS (SELECT 1 FROM instagram_posts p WHERE p.date = decisions.date AND p.posted_at IS NOT NULL)`,
     ).bind(date).first();
     if (ride) await publish(env, env.INSTAGRAM_TOKEN, ride, now);
