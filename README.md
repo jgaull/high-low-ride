@@ -40,9 +40,7 @@ On a ride day we make one draft in Resend (a “broadcast”) and send it, and R
 
 Each person in Resend has a `rider` property, a random ID that goes in their RSVP link so they count once across devices.
 
-The Resend key can read the whole list, so treat it like the list itself. Changing it breaks confirm links that haven’t been used yet, and those people have to sign up again. It also means that unsubscribe links from before the move stop following people who sign up again.
-
-People who signed up before this are moved over by the scheduled job. The `subscribers` table and the code marked “before the move” can go once that’s done. Keep `old_links` while people might still use the unsubscribe link in an old email.
+The Resend key can read the whole list, so treat it like the list itself. Changing it breaks confirm links that haven’t been used yet, and those people have to sign up again.
 
 ## Text alerts
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localResend } from '../local-resend.mjs';
 import { EMAIL_LIST } from '../src/config.js';
-import { addToList, deleteUnsubscribed, draft, removeFromList, send, sendDraft } from '../src/resend.js';
+import { addToList, deleteUnsubscribed, draft, send, sendDraft } from '../src/resend.js';
 
 const env = { RESEND_API_KEY: 'key' };
 function answer(t, respond) {
@@ -17,7 +17,7 @@ function answer(t, respond) {
 test('requests look the way Resend expects', async (t) => {
   const calls = answer(t, () => Response.json({ id: 'x' }));
   await send(env, { to: 'a@example.com' }, 'once');
-  assert.equal(await addToList(env, 'a+b@example.com'), 'x');
+  await addToList(env, 'a+b@example.com');
   await sendDraft(env, await draft(env, { subject: 'Hi' }));
   assert.deepEqual(calls.map((c) => `${c.method} ${c.url.replace('https://api.resend.com', '')}`), [
     'POST /emails', 'DELETE /contacts/a%2Bb%40example.com', 'POST /contacts', 'POST /broadcasts', 'POST /broadcasts/x/send',
@@ -28,12 +28,13 @@ test('requests look the way Resend expects', async (t) => {
   assert.match(calls[2].body.properties.rider, /^[0-9a-f-]{36}$/);
   assert.deepEqual(calls[3].body, { subject: 'Hi', segment_id: EMAIL_LIST });
 });
-test('removing someone who is already gone is fine, but other errors are not', async (t) => {
+test('adding someone new works though there is nobody to remove first, but other errors stop it', async (t) => {
   let status = 404;
-  answer(t, () => Response.json({ message: 'a@example.com' }, { status }));
-  await removeFromList(env, 'a@example.com');
+  const calls = answer(t, (method) => (method === 'DELETE' ? Response.json({ message: 'a@example.com' }, { status }) : Response.json({ id: 'x' })));
+  assert.equal(await addToList(env, 'a@example.com'), undefined);
   status = 500;
-  await assert.rejects(removeFromList(env, 'a@example.com'), { message: 'Resend answered 500', status: 500 });
+  await assert.rejects(addToList(env, 'a@example.com'), { message: 'Resend answered 500', status: 500 });
+  assert.deepEqual(calls.map((c) => c.method), ['DELETE', 'POST', 'DELETE']);
   await assert.rejects(send({}, {}), /not set/);
 });
 test('unsubscribed people are found on every page of a long list', async () => {

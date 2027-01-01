@@ -25,14 +25,12 @@ export const draft = async (env, email) => (await resend(env, 'POST', '/broadcas
 export const isDraft = async (env, id) => (await resend(env, 'GET', `/broadcasts/${id}`)).status === 'draft';
 export const sendDraft = (env, id) => resend(env, 'POST', `/broadcasts/${id}/send`);
 
-// Takes an address or Resend's ID. Someone who's already gone is fine: false means there was nobody to remove.
-export async function removeFromList(env, who) {
+// Takes an address or Resend's ID. Someone who's already gone is fine.
+async function removeFromList(env, who) {
   try {
     await resend(env, 'DELETE', `/contacts/${encodeURIComponent(who)}`);
-    return true;
   } catch (e) {
     if (e.status !== 404) throw e;
-    return false;
   }
 }
 
@@ -41,14 +39,11 @@ export async function removeFromList(env, who) {
 export async function addToList(env, email) {
   await removeFromList(env, email);
   const contact = { email, unsubscribed: false, properties: { rider: crypto.randomUUID() }, segments: [{ id: EMAIL_LIST }] };
-  return (await resend(env, 'POST', '/contacts', contact)).id;
+  await resend(env, 'POST', '/contacts', contact);
 }
 
-export const canReadList = (env) => resend(env, 'GET', `/contacts?segment_id=${EMAIL_LIST}&limit=1`).then(() => true, () => false);
-
 // Resend only marks people as unsubscribed. We said they're off the list, so delete them.
-// The limits keep this under Cloudflare's 50 outside requests per run, unless people are being moved in the same run.
-// Then it can fail, and anyone left over is picked up next time.
+// The limits keep this under Cloudflare's 50 outside requests per run. Anyone left over is picked up next time.
 export async function deleteUnsubscribed(env) {
   const gone = [];
   let after = '';
