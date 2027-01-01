@@ -85,6 +85,30 @@ test('RSVPs are deleted the next day in San Francisco', async () => {
   await forget(db, new Date('2026-09-05T07:00:00Z'));
   assert.equal((await a.see()).going, 0);
 });
+test('only the number of RSVPs is kept after they are deleted', async () => {
+  const db = await setup();
+  const saved = async () => (await db.prepare('SELECT * FROM ride_counts').all()).results.map((r) => ({ ...r }));
+  const [a, b, c] = [browser(db), browser(db), browser(db)];
+  for (const x of [a, b, c]) await x.press();
+  await c.press(false);
+  await forget(db, now);
+  assert.deepEqual(await saved(), []); // not while people can still change their minds
+  const nextDay = new Date('2026-09-05T07:00:00Z');
+  await forget(db, nextDay);
+  await forget(db, nextDay); // runs every 10 minutes, and must not count them again or reset the count
+  assert.deepEqual(await saved(), [{ date: '2026-09-04', going: 2 }]);
+  await c.press(); // sent just before midnight, saved just after the delete
+  await forget(db, nextDay);
+  assert.deepEqual(await saved(), [{ date: '2026-09-04', going: 3 }]);
+});
+test('RSVPs are not deleted if their number could not be saved', async () => {
+  const db = await setup();
+  const a = browser(db);
+  await a.press();
+  await db.prepare('DROP TABLE ride_counts').run();
+  await assert.rejects(forget(db, new Date('2026-09-05T07:00:00Z')));
+  assert.equal((await a.see()).going, 1);
+});
 test('the site and the ride email are connected to it', async () => {
   const env = { DB: await setup(), SITE: 'https://test' };
   const link = rideEmail(env).text.match(/https:\/\/test\/going\S+/)[0].replace('{{{contact.rider|unknown}}}', A);

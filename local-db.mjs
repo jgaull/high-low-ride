@@ -26,8 +26,21 @@ export function localDb(file = ':memory:') {
   const wrap = (sql, args = []) => ({
     bind: (...a) => wrap(sql, a),
     run: async () => db.prepare(sql).run(...args),
+    runNow: () => db.prepare(sql).run(...args), // only for batch below; D1 doesn't have it
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     first: async () => db.prepare(sql).get(...args) ?? null,
   });
-  return { prepare: (sql) => wrap(sql) };
+  // All or nothing, like D1's. Nothing in it waits, so no other query can slip into the transaction.
+  const batch = async (statements) => {
+    db.exec('BEGIN');
+    try {
+      const results = statements.map((s) => s.runNow());
+      db.exec('COMMIT');
+      return results;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  };
+  return { prepare: (sql) => wrap(sql), batch };
 }
