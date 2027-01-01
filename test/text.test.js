@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDb } from '../local-db.mjs';
+import { localResend } from '../local-resend.mjs';
 import { TEXT_NUMBER } from '../src/config.js';
 import { alertTexts, textNumber } from '../src/text.js';
 
 const at = (t) => new Date(`2026-09-04T${t}:00Z`); // 15:00Z is 8 a.m.
 function setup(more) {
   const out = [];
-  const env = { DB: localDb(), ZAPIER_EMAIL: 'zap@example.com', SEND: async (_e, email, key) => { out.push({ ...email, key }); }, ...more };
+  const env = { DB: localDb(), ZAPIER_EMAIL: 'zap@example.com', RESEND: localResend((email) => out.push(email)), ...more };
   return { env, out };
 }
 const decide = (env, ride) => env.DB.prepare('INSERT INTO decisions VALUES (?, ?, 61, 0, 5, ?)').bind('2026-09-04', ride, at('15:00').toISOString()).run();
@@ -32,11 +33,11 @@ test('no text when the ride is off or it is too late', async () => {
 test('a failed send does not throw, and is retried with the same key', async () => {
   const { env, out } = setup();
   await decide(env, 1);
-  const good = env.SEND;
+  const good = env.RESEND;
   const keys = [];
-  env.SEND = async (_e, _email, key) => { keys.push(key); throw new Error('down'); };
+  env.RESEND = async (_e, _method, _path, _email, key) => { keys.push(key); throw new Error('down'); };
   await alertTexts(env, at('15:00'));
-  env.SEND = good;
+  env.RESEND = good;
   await alertTexts(env, at('15:10'));
   assert.equal(out.length, 1);
   assert.equal(out[0].key, keys[0]);

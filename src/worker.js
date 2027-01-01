@@ -1,5 +1,5 @@
 import { status, tick } from './decide.js';
-import { isHuman, linkPage, notify, subscribe } from './email.js';
+import { confirmPage, isHuman, notify, subscribe, tidy } from './email.js';
 import { forget, goingLink, rsvp, rsvps } from './rsvp.js';
 import { alertTexts, textNumber } from './text.js';
 
@@ -16,15 +16,14 @@ export default {
     }
     if (pathname === '/api/rsvp' && request.method === 'POST') return rsvp(env.DB, request);
     if (pathname === '/going') return goingLink(env.DB, request);
-    if (pathname === '/confirm' || pathname === '/unsubscribe') {
-      return linkPage(env, pathname.slice(1), searchParams.get('token'), request.method);
-    }
+    if (pathname === '/confirm') return confirmPage(env, searchParams.get('token'), request.method);
     return new Response('Not found', { status: 404 });
   },
   async scheduled(_event, env) {
     await tick(env.DB);
     await alertTexts(env);
     await notify(env);
+    await tidy(env);
     await forget(env.DB);
   },
 };

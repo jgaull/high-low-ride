@@ -1,17 +1,11 @@
 import { localTime } from './decide.js';
 
-// A rider is just an ID in a cookie: b- is a random one for this browser, s- belongs to an email subscriber.
+// A rider is just an ID in a cookie: b- is a random one for this browser, s- is the one Resend keeps with an email subscriber.
 // Subscribers get the same ID on every device where they open their email link, so they count once.
 const YEAR = 365 * 86_400;
 const riderIn = (request) => request.headers.get('Cookie')?.match(/(?:^|;\s*)rider=([bs]-[\w-]{1,64})(?:;|$)/)?.[1] ?? null;
 const cookie = (request, rider) =>
   `rider=${rider}; Path=/; Max-Age=${YEAR}; HttpOnly; SameSite=Lax${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`;
-
-// Hashed, so neither the cookie nor the RSVP holds the secret that can unsubscribe them.
-async function subscriberId(token) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`rsvp/${token}`));
-  return `s-${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-}
 
 const add = (db, date, rider) => db.prepare('INSERT INTO rsvps (date, rider) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(date, rider).run();
 const remove = (db, date, rider) => db.prepare('DELETE FROM rsvps WHERE date = ? AND rider = ?').bind(date, rider).run();
@@ -39,11 +33,10 @@ export async function rsvp(db, request, now = new Date()) {
 // It never RSVPs for them, because mail scanners open links on their own.
 export async function goingLink(db, request, now = new Date()) {
   const headers = new Headers({ Location: '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-  const token = new URL(request.url).searchParams.get('token');
-  const known = token && await db.prepare('SELECT 1 FROM subscribers WHERE token = ?').bind(token).first();
-  if (known) {
+  const id = new URL(request.url).searchParams.get('rider');
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
     const { date } = localTime(now);
-    const rider = await subscriberId(token);
+    const rider = `s-${id}`;
     const before = riderIn(request);
     // If this browser already RSVP'd without the link, that was them, so move it over instead of counting them twice.
     if (before?.startsWith('b-') && (await count(db, date, before)).imGoing) {
