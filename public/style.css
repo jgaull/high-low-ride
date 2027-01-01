@@ -144,9 +144,9 @@ form { margin-top:24px; }
 :is(form input, form button, #textlink) { min-height:52px; border:2px solid #331631; border-radius:10px; font:600 17px Figtree,system-ui,sans-serif; }
 form button { padding:0 24px; background:#331631; color:#fff; cursor:pointer; }
 form button:disabled { opacity:.6; cursor:default; }
-/* Two by two, or stacked on phones. */
+/* Two by two, or stacked until two cards are wide enough for the CAPTCHA. */
 .ways { display:grid; gap:14px; margin-top:24px; }
-@media (min-width:561px) { .ways { grid-template-columns:1fr 1fr; } }
+@media (min-width:720px) { .ways { grid-template-columns:1fr 1fr; } }
 .ways > * { margin:0; padding:20px clamp(16px,3vw,26px); border:2px solid #331631; border-radius:10px; background:#ffe3b8; color:#331631; line-height:1.4; font-weight:600; }
 .ways > [hidden] { display:none; }
 /* Until texts are on, email takes the whole top row. */
@@ -163,8 +163,10 @@ form button:disabled { opacity:.6; cursor:default; }
 .ways :is(input, button, a):focus-visible { outline:3px solid #331631; outline-offset:2px; }
 #textlink:focus-visible { border-radius:10px; }
 #subscribed:not(:empty) { margin-top:12px; }
-/* The CAPTCHA usually stays hidden, so its margins cancel out until it shows. It's the compact one because the normal one is wider than a phone's card. */
-.cf-turnstile { margin:12px 0 -12px; }
+/* The CAPTCHA usually stays hidden, so its top and bottom margins cancel out until it shows.
+   It can't be narrower than 300px, so in a narrow card it reaches into the padding, and on the smallest phones it also shrinks. */
+.cf-turnstile { margin:12px min(0px, (100% - 300px) / 2) -12px; }
+@media (max-width:350px) { .cf-turnstile { zoom:.9; } }
 /* The confirm pages. */
 .plain h1 { font-size:clamp(40px,8vw,72px); }
 .plain h1 ~ p { margin-top:16px; }
