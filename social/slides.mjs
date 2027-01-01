@@ -34,8 +34,8 @@ const css = `
   .slide.what .cards > div { grid-template-columns:130px minmax(0,1fr); padding:22px; }
   .slide.what .cards b { font-size:40px; }
   .slide.what .cards p { font-size:23px; font-weight:700; }
-  .slide.next { background:#ffc36b; color:#331631; }
-  .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; }
+  .slide.next { background:#b93227; color:#fff6ea; } /* matches the signup section */
+  .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; color:#331631; }
   .slide.next .cards p { font-size:23px; font-weight:700; }
   .slide.next .cards b { display:block; margin-top:12px; font-size:59px; }`;
 // The one page that isn't on the site.
