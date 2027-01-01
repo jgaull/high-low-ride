@@ -48,11 +48,11 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Instagram
 
-Off until the secret below is set. Each post is an album of four pictures. Only the first changes: it has the date on it.
+Off until the secret below is set. Each post is an album of three pictures. Only the first changes: it has the date on it.
 
 On a ride day the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up.
 
-The other three are in `public/instagram/`, made from the page's own sections about the ride, what a High Low is and how rare it is. **If those sections change, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome.
+The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that says the link is in the bio, so keep highlow.bike in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome.
 
 The account must be a Business or Creator account. At [developers.facebook.com](https://developers.facebook.com), make an app, add Instagram with Instagram Login, add your account to it, and generate a token with the `instagram_business_basic` and `instagram_business_content_publish` permissions. The token decides which account gets the posts.
 

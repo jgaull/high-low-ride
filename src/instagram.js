@@ -85,13 +85,12 @@ export async function picture(db, pathname) {
   return new Response(Buffer.from(row.picture, 'base64'), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
 }
 
-// The album, in order. Only the first page changes; social/slides.mjs makes the others from the site.
+// The album, in order. Only the first page changes; social/slides.mjs makes the others.
 // Instagram crops every page to the shape of the first, so they're all 1080 by 1350.
 const pages = (date) => [
   [date, 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.'],
-  ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of bicycles and warm nights in the city.'],
-  ['what', 'What is a High Low? One of those rare warm nights in San Francisco: warm, dry and calm.'],
-  ['rare', 'How rare is a High Low? It only happens about 12 nights a year, mostly in September and October.'],
+  ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of bicycles and warm nights in the city. Half riding, half chillin’. No rider left behind.'],
+  ['link', 'Link in bio: highlow.bike. RSVP and check the forecast.'],
 ];
 
 async function publish(env, token, { date, low_f: low }, now) {

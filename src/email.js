@@ -4,7 +4,7 @@ import { localTime } from './decide.js';
 export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
-// Cloudflare's free plan allows 50 outside requests per run, and the forecast and Instagram use up to 15 of them.
+// Cloudflare's free plan allows 50 outside requests per run, and the forecast and Instagram use up to 14 of them.
 const PER_RUN = 30;
 
 const site = (env) => env.SITE ?? 'https://highlow.bike';
