@@ -90,7 +90,7 @@ export async function picture(db, pathname) {
 const pages = (date) => [
   [date, 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.'],
   ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of bicycles and warm nights in the city. Meet at 7:30 p.m. at Duboce Park. Roll out at 8 p.m. with lights and something to share. Half riding, half chillin’. No rider left behind.'],
-  ['link', 'Link in bio: highlow.bike. RSVP and check the forecast.'],
+  ['next', 'Can’t make it? Join the next High Low Ride. Sign up for notifications at highlow.bike.'],
 ];
 
 async function publish(env, token, { date, low_f: low }, now) {

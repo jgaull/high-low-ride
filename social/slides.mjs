@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const site = process.argv[2] ?? 'http://localhost:8787';
-const slides = ['ride', 'link']; // each is the class of a section
+const slides = ['ride', 'next']; // each is the class of a section
 // Half of 1080 by 1350, drawn at double size, which is about how big it looks on a phone.
 const WIDE = 540, HIGH = 675;
 const css = `
@@ -22,16 +22,14 @@ const css = `
   .slide .cards b { font-size:35px; }
   .slide .cards p { text-wrap:balance; font-size:19px; line-height:1.35; }
   .slide .cards strong { font-size:23px; }
-  .slide.link { background:#ffc36b; color:#331631; }
-  .slide.link h2 { font-size:82px; }
-  .slide.link h2 + p { font-size:26px; }
-  .slide.link .cards { margin-top:38px; }
-  .slide.link .cards > div { display:block; padding:40px 20px 44px; background:#ffe3b8; border-color:#ffe3b8; text-align:center; }
-  .slide.link .cards b { font-size:61px; }`;
+  .slide.next { background:#ffc36b; color:#331631; }
+  .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; }
+  .slide.next .cards p { font-size:23px; font-weight:700; }
+  .slide.next .cards b { display:block; margin-top:12px; font-size:59px; }`;
 // Left off the ride page, so the other cards can be big.
 const skip = ['Only if', 'Any day'];
 // The one page that isn't on the site.
-const link = `<section class="link"><h2>Link in bio</h2><p>RSVP and check the forecast.</p><div class="cards"><div><b>highlow.bike</b></div></div></section>`;
+const next = `<section class="next"><h2>Can’t make it?</h2><p>Join the next High Low Ride.</p><div class="cards"><div><p>Sign up for notifications at</p><b>highlow.bike</b></div></div></section>`;
 
 const profile = mkdtempSync(join(tmpdir(), 'slides-'));
 const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -75,7 +73,7 @@ try {
   }
   await run(`document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${css}</style>`)})`);
   await run(`{
-    document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(link)});
+    document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(next)});
     for (const title of ${JSON.stringify(skip)}) {
       const card = [...document.querySelectorAll('.ride .cards > div')].find((c) => c.querySelector('b').textContent === title);
       if (!card) throw new Error('The site has no card called ' + title);

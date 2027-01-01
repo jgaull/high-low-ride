@@ -45,7 +45,7 @@ test('a ride day is posted once, with the picture and the forecast', async () =>
   for (const t of ['15:00', '15:10', '20:00']) await post(env, at(t));
   assert.deepEqual(ig.posts, ['draft1']);
   const made = ig.calls.filter((c) => c.params?.is_carousel_item).map((c) => c.params);
-  assert.deepEqual(made.map((p) => p.image_url), ['2026-09-04', 'ride', 'link'].map((n) => `https://test/instagram/${n}.jpg`));
+  assert.deepEqual(made.map((p) => p.image_url), ['2026-09-04', 'ride', 'next'].map((n) => `https://test/instagram/${n}.jpg`));
   assert.ok(made.every((p) => p.alt_text && !p.caption));
   assert.equal(ig.albums.length, 1);
   assert.equal(ig.albums[0].media_type, 'CAROUSEL');

@@ -23,7 +23,7 @@ const env = {
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'],
   '/instagram': ['instagram.html', 'text/html'], '/instagram-date.js': ['instagram-date.js', 'text/javascript'],
-  ...Object.fromEntries(['ride', 'link'].map((name) => [`/instagram/${name}.jpg`, [`instagram/${name}.jpg`, 'image/jpeg']])) };
+  ...Object.fromEntries(['ride', 'next'].map((name) => [`/instagram/${name}.jpg`, [`instagram/${name}.jpg`, 'image/jpeg']])) };
 
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
