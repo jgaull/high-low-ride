@@ -184,6 +184,7 @@ test('links in emails from before the move still work', async () => {
   assert.equal(list().length, 0);
 
   await linkPage(env, 'confirm', 'waiting', 'POST');
+  await moveToResend(env); // clears the row of the one who left before being moved
   assert.deepEqual(list().map((c) => c.email), ['waiting@example.com']);
   assert.deepEqual([(await rows(env, 'subscribers')).length, (await rows(env, 'old_links')).map((r) => r.token)], [0, ['moved', 'waiting']]);
 });
@@ -246,6 +247,48 @@ test('a bad key is not mistaken for refused addresses', async () => {
     await notify(env, at(t));
   }
   assert.equal(out.length, 25);
+});
+test('unsubscribing in the middle of the move sticks', async () => {
+  // When the button is pressed: before they're added, after, or after an add we never heard back about.
+  for (const moment of ['before', 'after', 'lost']) {
+    const { env, out, list } = setup();
+    await before(env, 'a@example.com', 'a');
+    await before(env, 'b@example.com', 'b');
+    await decide(env, 1);
+    const good = env.RESEND;
+    const leave = async () => assert.match(await (await linkPage(env, 'unsubscribe', 'b', 'POST')).text(), /You’re off the list/);
+    env.RESEND = async (...args) => {
+      const theirs = args[1] === 'POST' && args[3]?.email === 'b@example.com';
+      if (theirs && moment === 'before') await leave();
+      const answer = await good(...args);
+      if (theirs && moment === 'after') await leave();
+      if (theirs && moment === 'lost') throw new Error('timeout');
+      return answer;
+    };
+    await moveToResend(env, at('15:00'));
+    env.RESEND = good;
+    if (moment === 'lost') await leave();
+    await moveToResend(env, at('15:10'));
+    await notify(env, at('15:10'));
+    assert.deepEqual(list().map((c) => c.email), ['a@example.com'], moment);
+    assert.deepEqual(out.map((e) => e.to), ['a@example.com'], moment);
+    assert.equal((await rows(env, 'subscribers')).length, 0, moment);
+  }
+});
+test('the ride email waits until someone who left is really gone', async () => {
+  const { env, out } = setup();
+  await join(env, out, 'a@example.com');
+  await before(env, 'b@example.com', 'b');
+  await decide(env, 1);
+  await linkPage(env, 'unsubscribe', 'b', 'POST');
+  const fix = breakIt(env, /DELETE/);
+  await moveToResend(env, at('15:00'));
+  await notify(env, at('15:00'));
+  assert.equal(out.length, 0);
+  fix();
+  await moveToResend(env, at('15:10'));
+  await notify(env, at('15:10'));
+  assert.deepEqual(out.map((e) => e.to), ['a@example.com']);
 });
 test('an address Resend refuses holds up nobody else, and is tried again', async () => {
   const { env, out, list } = setup();

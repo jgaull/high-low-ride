@@ -6,7 +6,7 @@ export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
 // Cloudflare's free plan allows 50 outside requests per run. Moving someone to Resend takes two, and the forecast uses a few.
-const PER_RUN = 20;
+const PER_RUN = 18;
 
 const site = (env) => env.SITE ?? 'https://highlow.bike';
 
@@ -58,7 +58,7 @@ export async function isHuman(env, token) {
 }
 
 const bytes = (text) => new TextEncoder().encode(text);
-// Made from the Resend key, so there's no extra secret to look after. Changing that key only breaks unused confirm links.
+// Made from the Resend key, so there's no extra secret to look after. See "Email list" in the README for what changing that key breaks.
 async function secretHash(env, text) {
   if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set');
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(`${env.RESEND_API_KEY}/${text}`)));
@@ -115,8 +115,9 @@ export async function notify(env, now = new Date()) {
   if (hour >= RIDE.lastEmailHour) return;
   const riding = await env.DB.prepare('SELECT 1 FROM decisions WHERE date = ? AND ride = 1').bind(date).first();
   if (!riding) return;
-  // Anyone not moved to Resend yet would miss it, so wait for them, but not for people Resend refuses.
-  if (await env.DB.prepare('SELECT 1 FROM subscribers WHERE confirmed_at IS NOT NULL AND refused_at IS NULL').first()) return;
+  // Anyone not moved to Resend yet would miss it, and anyone leaving might still get it, so wait for them.
+  // Don't wait for people Resend refuses.
+  if (await env.DB.prepare('SELECT 1 FROM subscribers WHERE left_at IS NOT NULL OR (confirmed_at IS NOT NULL AND refused_at IS NULL)').first()) return;
 
   const saved = await env.DB.prepare('SELECT broadcast, sent_at FROM ride_emails WHERE date = ?').bind(date).first();
   if (saved?.sent_at) return;
@@ -139,20 +140,34 @@ export async function notify(env, now = new Date()) {
 // Once subscribers is empty on the live site, this and everything else that reads it can go.
 export async function moveToResend(env, now = new Date()) {
   // People who were refused go last, longest ago first, so they're tried again without delaying anyone.
-  const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE confirmed_at IS NOT NULL ORDER BY refused_at LIMIT ?').bind(PER_RUN).all();
+  const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE confirmed_at IS NOT NULL AND left_at IS NULL ORDER BY refused_at LIMIT ?').bind(PER_RUN).all();
   let checked = false;
   for (const { email, token } of results) {
     try {
       const contact = await addToList(env, email);
       await env.DB.prepare('INSERT OR REPLACE INTO old_links (token, who, contact) VALUES (?, ?, ?)').bind(token, await scramble(env, email), contact).run();
-      await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
+      await env.DB.prepare('DELETE FROM subscribers WHERE token = ? AND left_at IS NULL').bind(token).run();
     } catch (e) {
       console.error('Moving a subscriber to Resend failed, will retry:', e.message);
       // One refused address shouldn't hold up the rest. Anything else would fail for everyone,
       // and so would a bad key, which Resend also answers with 400.
-      if (![400, 422].includes(e.status) || !(checked ||= await canReadList(env))) return;
+      if (![400, 422].includes(e.status) || !(checked ||= await canReadList(env))) break;
       await env.DB.prepare('UPDATE subscribers SET refused_at = ? WHERE token = ?').bind(now.toISOString(), token).run();
     }
+  }
+  await removeLeavers(env);
+}
+
+// After the move, so it also catches someone who unsubscribed while they were being moved, or when we never heard back from Resend.
+async function removeLeavers(env) {
+  const { results } = await env.DB.prepare('SELECT email, token FROM subscribers WHERE left_at IS NOT NULL LIMIT 5').all();
+  try {
+    for (const { email, token } of results) {
+      await removeFromList(env, email);
+      await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
+    }
+  } catch (e) {
+    console.error('Removing someone who unsubscribed failed, will retry:', e.message);
   }
 }
 
@@ -189,7 +204,7 @@ const page = (title, body, button, status = 200) => new Response(`<!DOCTYPE html
 
 // Opening a link only shows a button, because mail scanners open links on their own.
 export async function linkPage(env, action, token, method, now = new Date()) {
-  return action === 'unsubscribe' ? oldUnsubscribePage(env, token, method) : confirmPage(env, token, method, now);
+  return action === 'unsubscribe' ? oldUnsubscribePage(env, token, method, now) : confirmPage(env, token, method, now);
 }
 
 async function confirmPage(env, token, method, now) {
@@ -213,20 +228,25 @@ async function confirmPage(env, token, method, now) {
 }
 
 // Resend has its own unsubscribe page now. This one is for the links in emails sent before the move.
-async function oldUnsubscribePage(env, token, method) {
+async function oldUnsubscribePage(env, token, method, now) {
   const find = (sql) => token && env.DB.prepare(sql).bind(token).first();
   const moved = await find('SELECT contact FROM old_links WHERE token = ?');
-  const waiting = await find('SELECT 1 FROM subscribers WHERE token = ?');
-  if ((moved || waiting) && method !== 'POST') return page('Stop the emails?', 'You won’t hear from us when the ride is on.', 'Unsubscribe');
-  let removed = Boolean(waiting);
+  const here = await find('SELECT 1 FROM subscribers WHERE token = ?');
+  if ((moved || here) && method !== 'POST') return page('Stop the emails?', 'You won’t hear from us when the ride is on.', 'Unsubscribe');
+  let removed = false;
+  if (here) {
+    // No ride email goes out until removeLeavers has dealt with this.
+    removed = Boolean(await env.DB.prepare('UPDATE subscribers SET left_at = ? WHERE token = ? RETURNING token').bind(now.toISOString(), token).first());
+  }
+  // Also when the move finished in between, so the row was already gone.
+  const contact = !removed && (await find('SELECT contact FROM old_links WHERE token = ?'))?.contact;
   try {
     // The row in old_links stays, so the link still works if they come back.
-    if (moved && await removeFromList(env, moved.contact)) removed = true;
+    if (contact) removed = await removeFromList(env, contact);
   } catch (e) {
     console.error('Unsubscribing failed:', e.message);
     return page('That didn’t go through', 'Try again in a few minutes.', 'Unsubscribe', 502);
   }
-  if (waiting) await env.DB.prepare('DELETE FROM subscribers WHERE token = ?').bind(token).run();
   // Only promise it when we took someone off. They may be on the list in a way this link doesn't know about.
   return removed ? page('You’re off the list', 'We won’t email you again. You can always check the site at 8 a.m.')
     : page('That link is out of date', 'You’re probably off the list already. If you still hear from us, use the link in our latest email.');

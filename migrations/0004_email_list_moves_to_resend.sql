@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS old_links (
 );
 -- When Resend last refused to take someone, so they don't hold up everyone else.
 ALTER TABLE subscribers ADD COLUMN refused_at TEXT;
+-- When they unsubscribed. The row goes once we're sure Resend doesn't have them, in case they left in the middle of being moved.
+ALTER TABLE subscribers ADD COLUMN left_at TEXT;
 -- If the move happens on a ride day after the emails went out, don't send them again.
 INSERT OR IGNORE INTO ride_emails (date, broadcast, sent_at)
   SELECT DISTINCT emailed_for, 'before the move', emailed_for FROM subscribers WHERE emailed_for IS NOT NULL;
