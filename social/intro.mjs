@@ -1,5 +1,5 @@
 // Makes the "What is the High Low Ride?" album for Instagram, which isn't about any one ride: a video, then three
-// pictures. Nothing posts it. Run it again when the site's art or words change. Start the site with `npm run dev`,
+// pictures. post-intro.mjs posts it. Run it again when the site's art or words change. Start the site with `npm run dev`,
 // then run this with the address it printed: node social/intro.mjs http://localhost:8787
 // It writes to social/intro/, which Git ignores. Needs Google Chrome and ffmpeg.
 import { mkdirSync } from 'node:fs';

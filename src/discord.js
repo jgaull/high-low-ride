@@ -16,14 +16,16 @@ export const message = (env, low) => ({
 });
 
 // Anyone with the webhook's address can post to the channel, so it must never end up in an error or the logs.
-async function webhook(address, post, file) {
+// Takes one file or several.
+export async function webhook(address, post, files) {
+  const all = [files].flat();
   let r;
   try {
     const url = new URL(address);
     url.searchParams.set('wait', 'true'); // without this, Discord says yes before it has saved the message
     const body = new FormData();
-    body.set('payload_json', JSON.stringify({ ...post, attachments: [{ id: 0, filename: file.name, description: file.alt }] }));
-    body.set('files[0]', new Blob([file.data], { type: file.type }), file.name);
+    body.set('payload_json', JSON.stringify({ ...post, attachments: all.map((f, id) => ({ id, filename: f.name, description: f.alt })) }));
+    all.forEach((f, i) => body.set(`files[${i}]`, new Blob([f.data], { type: f.type }), f.name));
     r = await fetch(url, {
       method: 'POST',
       headers: { 'User-Agent': 'DiscordBot (https://highlow.bike, 1)' }, // the format Discord asks for
