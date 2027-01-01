@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import worker from './src/worker.js';
 import { localDb } from './local-db.mjs';
+import { localResend } from './local-resend.mjs';
 
 const env = {
   DB: localDb(fileURLToPath(new URL('.dev.db', import.meta.url))),
@@ -17,8 +18,9 @@ const env = {
   },
   // Stands in for the picture, which needs Cloudflare's browser. See the real one at /instagram?date=2026-12-31.
   BROWSER: { quickAction: async () => new Response(await readFile(new URL('public/og.jpg', import.meta.url))) },
-  // Emails are printed here instead of sent.
-  SEND: async (_env, email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`),
+  RESEND_API_KEY: 'made-up',
+  // Emails are printed here instead of sent. The list is forgotten when the server stops.
+  RESEND: localResend((email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`)),
 };
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'],
