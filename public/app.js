@@ -198,7 +198,7 @@
     const button = form.querySelector('button');
     const say = (text) => { $('subscribed').textContent = text; };
     const captcha = new FormData(form).get('cf-turnstile-response');
-    if (!captcha) return say('Still checking that you’re not a robot. Try again in a few seconds.');
+    if (!captcha) return say('Still checking that you’re not a robot. Tick the box if you see one, or try again in a few seconds.');
     button.disabled = true;
     say('Signing you up.');
     try {
@@ -208,7 +208,7 @@
       if (r.ok) {
         // Only the message stays, so it's clear there's nothing left to fill in.
         window.turnstile?.remove();
-        form.replaceChildren($('subscribed'));
+        $('fields').remove();
         return say('Check your inbox and confirm your address. If it’s not there, look in spam.');
       }
       say(r.status === 400 ? 'That email address doesn’t look right.'

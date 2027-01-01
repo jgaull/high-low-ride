@@ -45,20 +45,32 @@
     <p class="small" id="updated"></p>
   </section>
   <section class="signup" id="signup">
-    <h2>Get notified when it’s on</h2>
-    <form id="subscribe">
-      <label for="email">Email address</label>
-      <div>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-        <button>Sign up</button>
+    <h2>Get notified</h2>
+    <div class="ways">
+      <form id="subscribe">
+        <h3><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"></path></svg>Get emailed</h3>
+        <div id="fields">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          <button>Sign up</button>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAHIYDufBg2rQnlYC" data-appearance="interaction-only" data-size="compact"></div>
+        </div>
+        <p id="subscribed" role="status"></p>
+      </form>
+      <div id="texts" hidden>
+        <h3><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"></path></svg>Get texted</h3>
+        <p>Text <b>JOIN RIDE</b> to</p>
+        <a id="textlink"></a>
+        <p class="small">About 12 texts a year. Message and data rates may apply. Reply STOP to stop.</p>
       </div>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAHIYDufBg2rQnlYC" data-appearance="interaction-only"></div>
-      <p id="subscribed" role="status"></p>
-    </form>
-    <div id="texts" hidden>
-      <h3>Get texted</h3>
-      <p class="card">Text <b>JOIN RIDE</b> to <a id="textlink"></a> for notifications.</p>
-      <p class="small">About 12 texts a year. Message and data rates may apply. Reply STOP to stop.</p>
+      <div>
+        <h3><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160ZM176,24H80A56.06,56.06,0,0,0,24,80v96a56.06,56.06,0,0,0,56,56h96a56.06,56.06,0,0,0,56-56V80A56.06,56.06,0,0,0,176,24Zm40,152a40,40,0,0,1-40,40H80a40,40,0,0,1-40-40V80A40,40,0,0,1,80,40h96a40,40,0,0,1,40,40ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"></path></svg>Follow</h3>
+        <p><a href="https://www.instagram.com/highlowridesf/" target="_blank" rel="noopener">@highlowridesf</a> on Instagram</p>
+      </div>
+      <div>
+        <h3><svg class="discord" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"></path></svg>Join</h3>
+        <p>Our community on <a href="https://discord.gg/Eq75XszRDN" target="_blank" rel="noopener">Discord</a></p>
+      </div>
     </div>
   </section>
   <section class="ride" id="ride">
