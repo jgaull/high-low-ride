@@ -37,14 +37,14 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
 | `test/` | Tests for `decide.js`, `email.js`, `resend.js`, `rsvp.js`, `text.js`, `discord.js` and `instagram.js`, one file each. `instagram.test.js` covers `video.js` too |
 | `dev.mjs`, `local-db.mjs`, `local-resend.mjs`, `preview.js` | Local only, never deployed |
-| `social/` | Profile picture for social media accounts, and the scripts that make the Instagram video, `public/instagram/` and the “What is the High Low Ride?” album. The site doesn't use them, but `.github/workflows/video.yml` runs `video.mjs` |
+| `social/` | Profile picture for social media accounts, and the scripts that make the Instagram video, `public/instagram/` and the “What is the High Low Ride?” album, and the one that posts that album. The site doesn't use them, but `.github/workflows/video.yml` runs `video.mjs` |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 
 ## Conventions
 
 - One subject per file. A new subject gets a new file in `src/` with its own test file.
 - Look for an existing function before writing one. Each fact or rule has one home; import it.
-- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js`, `src/instagram.js` and the README, and the place and times in `src/email.js`, `public/instagram.html` and the Zapier message in the README too. The pictures in `public/instagram/` repeat them as well, so when the page's sections about the ride or what a High Low is change, remake those and update their alt text in `src/instagram.js`. Until that's fixed, search for the old value everywhere and change all of them together.
+- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js`, `src/instagram.js` and the README, and the place and times in `src/email.js`, `public/instagram.html`, the Zapier message in the README and `social/post-intro.mjs` too. The pictures in `public/instagram/` repeat them as well, so when the page's sections about the ride or what a High Low is change, remake those and update their alt text in `src/instagram.js`. Until that's fixed, search for the old value everywhere and change all of them together.
 - Pass `now` and `db` in as arguments, as `src/` does, so tests can control them.
 - Comments say why, not what. Update the README and this file in the same change that makes them wrong.
 - What a deploy does, and what to do for migrations, secrets and settings, is under "Deploys" in [README.md](README.md).
