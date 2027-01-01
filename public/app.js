@@ -197,8 +197,8 @@
     const form = e.target;
     const button = form.querySelector('button');
     const say = (text) => { $('subscribed').textContent = text; };
-    const captcha = window.turnstile?.getResponse(); // it's below the cards, outside the form, because it can be wider than a card
-    if (!captcha) return say('Still checking that you’re not a robot. Try again in a few seconds.');
+    const captcha = new FormData(form).get('cf-turnstile-response');
+    if (!captcha) return say('Still checking that you’re not a robot. Tick the box if you see one, or try again in a few seconds.');
     button.disabled = true;
     say('Signing you up.');
     try {

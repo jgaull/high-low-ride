@@ -162,8 +162,8 @@ form button:disabled { opacity:.6; cursor:default; }
 .ways :is(input, button, a):focus-visible { outline:3px solid #331631; outline-offset:2px; }
 #textlink:focus-visible { border-radius:10px; }
 #subscribed:not(:empty) { margin-top:12px; }
-/* The CAPTCHA usually stays hidden, so its margins cancel out until it shows. */
-.cf-turnstile { margin:14px 0 -14px; }
+/* The CAPTCHA usually stays hidden, so its margins cancel out until it shows. It's the compact one because the normal one is wider than a phone's card. */
+.cf-turnstile { margin:12px 0 -12px; }
 /* The confirm pages. */
 .plain h1 { font-size:clamp(40px,8vw,72px); }
 .plain h1 ~ p { margin-top:16px; }
