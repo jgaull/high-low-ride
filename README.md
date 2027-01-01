@@ -62,7 +62,7 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 Off until the secret below is set. Each post is an album of three pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
 
-On a ride day the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
+On a ride day, unless the first page is a video, the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
 
 The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
 
