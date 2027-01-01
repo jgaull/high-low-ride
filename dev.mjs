@@ -10,6 +10,9 @@ const env = {
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
   // Made up, so the text signup shows. Nothing is ever sent to it.
   ZAPIER_EMAIL: 'zapier@example.com',
+  DISCORD_WEBHOOK: 'local',
+  // Discord posts are printed here instead of sent.
+  DISCORD: async (_address, { content }) => console.log(`\n--- Discord\n${content}\n---`),
   INSTAGRAM_TOKEN: 'local',
   // Instagram posts are printed here instead of sent.
   INSTAGRAM: async (_token, _method, path, params) => {
