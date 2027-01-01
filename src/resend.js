@@ -24,12 +24,14 @@ export const draft = async (env, email) => (await resend(env, 'POST', '/broadcas
 export const isDraft = async (env, id) => (await resend(env, 'GET', `/broadcasts/${id}`)).status === 'draft';
 export const sendDraft = (env, id) => resend(env, 'POST', `/broadcasts/${id}/send`);
 
-// Takes an address or Resend's ID. Someone who's already gone is fine.
+// Takes an address or Resend's ID. Someone who's already gone is fine: false means there was nobody to remove.
 export async function removeFromList(env, who) {
   try {
     await resend(env, 'DELETE', `/contacts/${encodeURIComponent(who)}`);
+    return true;
   } catch (e) {
     if (e.status !== 404) throw e;
+    return false;
   }
 }
 

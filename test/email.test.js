@@ -21,7 +21,7 @@ async function join(env, out, email) {
 }
 // Someone who signed up before Resend kept the list.
 const before = (env, email, token, confirmed = '2026-08-01') =>
-  env.DB.prepare('INSERT INTO subscribers VALUES (?, ?, ?, ?, NULL)').bind(email, token, '2026-09-01', confirmed).run();
+  env.DB.prepare('INSERT INTO subscribers (email, token, asked_at, confirmed_at) VALUES (?, ?, ?, ?)').bind(email, token, '2026-09-01', confirmed).run();
 // Makes matching requests fail. With `late`, they go through but we never hear back.
 function breakIt(env, match, late = false) {
   const good = env.RESEND;
@@ -185,7 +185,50 @@ test('links in emails from before the move still work', async () => {
 
   await linkPage(env, 'confirm', 'waiting', 'POST');
   assert.deepEqual(list().map((c) => c.email), ['waiting@example.com']);
-  assert.deepEqual([await rows(env, 'subscribers'), await rows(env, 'old_links')], [[], []]);
+  assert.deepEqual([(await rows(env, 'subscribers')).length, (await rows(env, 'old_links')).map((r) => r.token)], [0, ['waiting']]);
+});
+test('an old unsubscribe link still works after they sign up again', async () => {
+  for (const how of ['while on the list', 'after leaving', 'before the move']) {
+    const { env, out, list } = setup();
+    await before(env, 'a@example.com', 'old');
+    if (how !== 'before the move') await moveToResend(env);
+    if (how === 'after leaving') {
+      list()[0].unsubscribed = true;
+      await tidy(env, at('10:00')); // 3 a.m.
+      assert.equal(list().length, 0);
+    }
+    await join(env, out, 'a@example.com');
+    assert.equal(list().length, 1);
+    assert.match(await (await linkPage(env, 'unsubscribe', 'old', 'POST')).text(), /You’re off the list/);
+    assert.equal(list().length, 0, how);
+  }
+});
+test('an old link that finds nobody does not promise they are off the list', async () => {
+  const { env, list } = setup();
+  await before(env, 'a@example.com', 'old');
+  await moveToResend(env);
+  env.RESEND.contacts.delete(list()[0].id);
+  assert.match(await (await linkPage(env, 'unsubscribe', 'old', 'POST')).text(), /out of date/);
+});
+test('an address Resend refuses holds up nobody else, and is tried again', async () => {
+  const { env, out, list } = setup();
+  await before(env, 'bad@example.com', 'bad');
+  for (let i = 0; i < 25; i++) await before(env, `${i}@example.com`, `t${i}`);
+  await decide(env, 1);
+  const good = env.RESEND;
+  env.RESEND = async (...args) => {
+    if (args[1] === 'POST' && args[3]?.email === 'bad@example.com') throw Object.assign(new Error('refused'), { status: 422 });
+    return good(...args);
+  };
+  for (const t of ['15:00', '15:10', '15:20']) {
+    await moveToResend(env, at(t));
+    await notify(env, at(t));
+  }
+  assert.equal(out.length, 25);
+  assert.deepEqual((await rows(env, 'subscribers')).map((r) => r.email), ['bad@example.com']);
+  env.RESEND = good;
+  await moveToResend(env, at('15:30'));
+  assert.equal(list().length, 26);
 });
 test('the CAPTCHA only passes when Cloudflare says so', async (t) => {
   const env = { TURNSTILE_SECRET_KEY: 'secret' };

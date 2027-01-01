@@ -40,7 +40,7 @@ On a ride day we make one draft in Resend (a “broadcast”) and send it, and R
 
 Each person in Resend has a `rider` property, a random ID that goes in their RSVP link so they count once across devices.
 
-The Resend key can read the whole list, so treat it like the list itself. Changing it breaks confirm links that haven’t been used yet, and those people have to sign up again.
+The Resend key can read the whole list, so treat it like the list itself. Changing it breaks confirm links that haven’t been used yet, and those people have to sign up again. It also means that unsubscribe links from before the move stop following people who sign up again.
 
 People who signed up before this are moved over by the scheduled job. The `subscribers` table and the code marked “before the move” can go once that’s done. Keep `old_links` while people might still use the unsubscribe link in an old email.
 
@@ -75,6 +75,6 @@ What to do when a change needs more than code:
 - **Schedule, domain, and other Cloudflare settings:** change `wrangler.jsonc`. Changes made in the dashboard can be overwritten by the next deploy.
 - **Anything else that has to happen on every deploy:** add a step to the workflow.
 
-To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration.
+To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration. Don't go back to a version from before Resend kept the email list: it looks for addresses in our database, finds none, and emails nobody. Fix forward instead.
 
 Resend's free plan holds 1,000 contacts, and ride emails to them are unlimited. Past that it's a monthly plan. Single emails are limited to 100 a day: that's signup confirmations and the message to Zapier.

@@ -8,7 +8,7 @@ import { send } from './resend.js';
 // The page hides the number until the setting is there, so nobody signs up for texts that won't come.
 export const textNumber = (env) => (env.ZAPIER_EMAIL ? TEXT_NUMBER : null);
 
-// Runs every 10 minutes, before the ride emails, so a long email list can't use up the day's sends first.
+// Runs every 10 minutes, before the ride emails.
 // A failure here must never stop those emails.
 export async function alertTexts(env, now = new Date()) {
   if (!textNumber(env)) return;
