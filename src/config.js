@@ -14,3 +14,6 @@ export const RIDE = {
 
 // Riders text this number to sign up.
 export const TEXT_NUMBER = '+14153846575';
+
+// The ID of the segment in Resend that holds everyone who gets the ride emails.
+export const EMAIL_LIST = 'NOT SET YET';

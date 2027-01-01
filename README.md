@@ -8,6 +8,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
+- `src/resend.js`: everything we ask of Resend, which sends the emails and keeps the list. See “Email list” below.
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
@@ -20,16 +21,28 @@ Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](
 
 `npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock, the emails, the texts and the RSVPs. The local server prints emails in the terminal instead of sending them.
+`npm test` checks the lock, the emails, the texts and the RSVPs. The local server prints emails in the terminal instead of sending them, and forgets its email list when it stops.
 
 ## Put it online (Cloudflare)
 
 1. `npx wrangler login`
 2. `npx wrangler d1 create high-low-ride`, then paste the ID it prints into `wrangler.jsonc`
 3. `npx wrangler d1 migrations apply high-low-ride --remote`
-4. For emails, make a free [Resend](https://resend.com) account, verify `highlow.bike` there, then make an API key that can only send. That's the `RESEND_API_KEY` secret. The sender address is at the top of `src/email.js`.
+4. For emails, make a free [Resend](https://resend.com) account with two-factor sign-in and verify `highlow.bike` there. Make a segment for the list and put its ID in `EMAIL_LIST` in `src/config.js`. Add a contact property called `rider`, a string. Then make an API key with full access. That's the `RESEND_API_KEY` secret. The sender address is at the top of `src/email.js`.
 5. For the signup form's CAPTCHA, make a free Turnstile widget for `highlow.bike` in the Cloudflare dashboard. Put its site key in `data-sitekey` in `public/index.html`, and keep its secret key. That's the `TURNSTILE_SECRET_KEY` secret.
 6. `npx wrangler deploy --secrets-file <file>` the first time, with both secrets as `NAME=value` lines in a file outside this folder. (Cloudflare can't check for secrets on a site that doesn't exist yet.) This also connects highlow.bike (set in `wrangler.jsonc`; use your own domain if you copy this)
+
+## Email list
+
+Resend keeps the addresses; our database never does. Until someone confirms, their address is only in the link we email them, encrypted. All we save is a scrambled code for a day, so nobody gets more than one confirmation email a day.
+
+On a ride day we make one draft in Resend (a “broadcast”) and send it, and Resend emails everyone. Someone who confirms after it went out gets the next one. Resend adds each person’s unsubscribe link and has its own unsubscribe page, which you can style in its settings. It only marks people as unsubscribed, so at 3 a.m. we delete them.
+
+Each person in Resend has a `rider` property, a random ID that goes in their RSVP link so they count once across devices.
+
+The Resend key can read the whole list, so treat it like the list itself. Changing it breaks confirm links that haven’t been used yet, and those people have to sign up again.
+
+People who signed up before this are moved over by the scheduled job. The `subscribers` table and the code marked “before the move” can go once that’s done. Keep `old_links` while people might still use the unsubscribe link in an old email.
 
 ## Text alerts
 
@@ -64,4 +77,4 @@ What to do when a change needs more than code:
 
 To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration.
 
-Resend's free plan sends 100 emails a day, and signup confirmations count toward that. Think about a paid plan before the list gets close to 100.
+Resend's free plan holds 1,000 contacts, and ride emails to them are unlimited. Past that it's a monthly plan. Single emails are limited to 100 a day: that's signup confirmations and the message to Zapier.

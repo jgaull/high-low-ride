@@ -1,5 +1,5 @@
 import { status, tick } from './decide.js';
-import { isHuman, linkPage, notify, subscribe } from './email.js';
+import { isHuman, linkPage, moveToResend, notify, subscribe, tidy } from './email.js';
 import { forget, goingLink, rsvp, rsvps } from './rsvp.js';
 import { alertTexts, textNumber } from './text.js';
 
@@ -24,7 +24,9 @@ export default {
   async scheduled(_event, env) {
     await tick(env.DB);
     await alertTexts(env);
+    await moveToResend(env);
     await notify(env);
+    await tidy(env);
     await forget(env.DB);
   },
 };

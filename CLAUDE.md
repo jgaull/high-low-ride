@@ -16,7 +16,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 
 ## Commands
 
-- `npm run dev`: the app at http://localhost:8787, or the next free port, which it prints. Needs Node 24 or newer, nothing to install. It uses made-up email sending and a local database, `.dev.db`.
+- `npm run dev`: the app at http://localhost:8787, or the next free port, which it prints. Needs Node 24 or newer, nothing to install. It uses a made-up Resend and a local database, `.dev.db`.
 - `npm test`: all the tests, in under a second.
 
 ## Where things go
@@ -24,15 +24,16 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | Path | What's there |
 |---|---|
 | `src/worker.js` | Routes and the scheduled job only. No logic |
-| `src/config.js` | The ride's place, times and limits, and the text number |
+| `src/config.js` | The ride's place, times and limits, the text number and the email list's ID |
 | `src/decide.js` | Forecast, the once-a-day call and its history |
 | `src/email.js` | Signups, CAPTCHA and emails |
+| `src/resend.js` | Requests to Resend, which sends the emails and keeps the list |
 | `src/rsvp.js` | RSVPs and their count |
 | `src/text.js` | Text alerts, sent through Zapier |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
-| `test/` | Tests for `decide.js`, `email.js`, `rsvp.js` and `text.js`, one file each |
-| `dev.mjs`, `local-db.mjs`, `preview.js` | Local only, never deployed |
+| `test/` | Tests for `decide.js`, `email.js`, `resend.js`, `rsvp.js` and `text.js`, one file each |
+| `dev.mjs`, `local-db.mjs`, `local-resend.mjs`, `preview.js` | Local only, never deployed |
 | `social/` | Profile picture for social media accounts. The site doesn't use it |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 

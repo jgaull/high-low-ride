@@ -1,21 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDb } from '../local-db.mjs';
-import { isHuman, linkPage, notify, subscribe } from '../src/email.js';
+import { localResend } from '../local-resend.mjs';
+import { isHuman, linkPage, moveToResend, notify, subscribe, tidy } from '../src/email.js';
 
 const at = (t) => new Date(`2026-09-04T${t}:00Z`); // 15:00Z is 8 a.m.
 function setup() {
   const out = [];
-  const env = { DB: localDb(), SITE: 'https://test', SEND: async (_e, email, key) => { out.push({ ...email, key }); } };
-  return { env, out };
+  const RESEND = localResend((email) => { out.push(email); });
+  return { env: { DB: localDb(), SITE: 'https://test', RESEND_API_KEY: 'key', RESEND }, out, list: () => [...RESEND.contacts.values()] };
 }
 const tokenIn = (email) => email.text.match(/token=([\w-]+)/)[1];
 const decide = (env, ride) => env.DB.prepare('INSERT INTO decisions VALUES (?, ?, 61, 0, 5, ?)').bind('2026-09-04', ride, at('15:00').toISOString()).run();
+const rows = async (env, table) => (await env.DB.prepare(`SELECT * FROM ${table}`).all()).results;
 async function join(env, out, email) {
   await subscribe(env, email, at('10:00'));
   const token = tokenIn(out.pop());
   await linkPage(env, 'confirm', token, 'POST', at('10:01'));
   return token;
+}
+// Someone who signed up before Resend kept the list.
+const before = (env, email, token, confirmed = '2026-08-01') =>
+  env.DB.prepare('INSERT INTO subscribers VALUES (?, ?, ?, ?, NULL)').bind(email, token, '2026-09-01', confirmed).run();
+// Makes matching requests fail. With `late`, they go through but we never hear back.
+function breakIt(env, match, late = false) {
+  const good = env.RESEND;
+  env.RESEND = async (...args) => {
+    if (!match.test(`${args[1]} ${args[2]}`)) return good(...args);
+    if (late) await good(...args);
+    throw new Error('timeout');
+  };
+  return () => { env.RESEND = good; };
 }
 
 test('only confirmed people are emailed, once, and only on a ride day', async () => {
@@ -29,7 +44,7 @@ test('only confirmed people are emailed, once, and only on a ride day', async ()
   await notify(env, at('15:00'));
   await notify(env, at('15:10'));
   assert.deepEqual(out.map((e) => [e.to, e.subject]), [['rider@example.com', 'Tonight we ride!']]);
-  assert.match(out[0].headers['List-Unsubscribe'], /^<https:\/\/test\/unsubscribe\?token=/);
+  assert.match(out[0].text, /going\?rider=[0-9a-f-]{36}\s[^]*Unsubscribe: https:\/\/resend/);
 });
 test('no email when the ride is off or it is too late', async () => {
   for (const [ride, now] of [[0, at('15:00')], [1, new Date('2026-09-05T02:00:00Z')]]) {
@@ -40,74 +55,137 @@ test('no email when the ride is off or it is too late', async () => {
     assert.equal(out.length, 0);
   }
 });
-test('opening a link changes nothing until the button is pressed', async () => {
+test('no address is ever saved here', async () => {
   const { env, out } = setup();
+  await subscribe(env, 'secret@example.com', at('10:00'));
+  const token = tokenIn(out[0]);
+  assert.doesNotMatch(Buffer.from(token, 'base64url').toString('latin1'), /secret/);
+  await linkPage(env, 'confirm', token, 'POST', at('10:01'));
+  await decide(env, 1);
+  await notify(env, at('15:00'));
+  const tables = (await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results;
+  for (const { name } of tables) assert.doesNotMatch(JSON.stringify(await rows(env, name)), /secret|example\.com/);
+});
+test('opening a confirm link changes nothing until the button is pressed', async () => {
+  const { env, out, list } = setup();
   await subscribe(env, 'a@example.com', at('10:00'));
   const token = tokenIn(out.pop());
-  await decide(env, 1);
   await linkPage(env, 'confirm', token, 'GET', at('10:01'));
-  await notify(env, at('15:00'));
-  assert.equal(out.length, 0);
-  await linkPage(env, 'confirm', token, 'POST', at('15:01'));
-  await linkPage(env, 'unsubscribe', token, 'GET');
-  await notify(env, at('15:10'));
-  assert.equal(out.length, 1);
+  assert.equal(list().length, 0);
+  await linkPage(env, 'confirm', token, 'POST', at('10:01'));
+  await linkPage(env, 'confirm', token, 'POST', at('10:02'));
+  assert.equal(list().length, 1);
 });
-test('unsubscribing deletes the address', async () => {
-  const { env, out } = setup();
-  const token = await join(env, out, 'a@example.com');
-  await linkPage(env, 'unsubscribe', token, 'POST');
-  assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM subscribers').first()).n, 0);
-  assert.equal((await linkPage(env, 'confirm', token, 'POST')).status, 404);
+test('a confirm link that is old, altered or from another key does nothing', async () => {
+  const { env, out, list } = setup();
+  await subscribe(env, 'a@example.com', at('10:00'));
+  const token = tokenIn(out.pop());
+  const press = async (t, e = env, now = at('10:01')) => (await linkPage(e, 'confirm', t, 'POST', now)).status;
+  assert.equal(await press(token, env, new Date('2026-09-11T10:00:00Z')), 404);
+  assert.equal(await press(token, { ...env, RESEND_API_KEY: 'other' }), 404);
+  for (const bad of [null, '', 'nope', '!!', `${token.slice(0, 30)}${token[30] === 'A' ? 'B' : 'A'}${token.slice(31)}`]) assert.equal(await press(bad), 404);
+  await assert.rejects(press(token, { ...env, RESEND_API_KEY: undefined })); // never falls back to a guessable key
+  assert.equal(list().length, 0);
 });
-test('a failed send is retried with the same key, without repeating the others', async () => {
-  const { env, out } = setup();
-  for (const n of ['a', 'b', 'c']) await join(env, out, `${n}@example.com`);
-  await decide(env, 1);
-  const keys = [];
-  let failed = false;
-  env.SEND = async (_e, email, key) => {
-    keys.push(key);
-    if (email.to === 'b@example.com' && !failed) { failed = true; throw new Error('timeout'); }
-    out.push(email);
-  };
-  await notify(env, at('15:00'));
-  await notify(env, at('15:10'));
-  assert.deepEqual(out.map((e) => e.to).sort(), ['a@example.com', 'b@example.com', 'c@example.com']);
-  assert.equal(keys.length, 4);
-  assert.equal(new Set(keys).size, 3);
+test('if Resend is down when they confirm, they can press the button again', async () => {
+  const { env, out, list } = setup();
+  await subscribe(env, 'a@example.com', at('10:00'));
+  const token = tokenIn(out.pop());
+  const fix = breakIt(env, /POST \/contacts/);
+  const r = await linkPage(env, 'confirm', token, 'POST', at('10:01'));
+  assert.equal(r.status, 502);
+  assert.match(await r.text(), /<button>/);
+  fix();
+  assert.equal((await linkPage(env, 'confirm', token, 'POST', at('10:02'))).status, 200);
+  assert.equal(list().length, 1);
 });
-test('a long list goes out over several runs', async () => {
-  const { env, out } = setup();
-  for (let i = 0; i < 90; i++) {
-    await env.DB.prepare('INSERT INTO subscribers VALUES (?, ?, ?, ?, NULL)').bind(`${i}@example.com`, `t${i}`, '2026-08-01', '2026-08-01').run();
+test('a failed ride email is retried, and never goes out twice', async () => {
+  for (const [match, late] of [[/POST \/broadcasts$/, false], [/POST \/broadcasts$/, true], [/send$/, false], [/send$/, true]]) {
+    const { env, out } = setup();
+    await join(env, out, 'a@example.com');
+    await decide(env, 1);
+    const fix = breakIt(env, match, late);
+    await notify(env, at('15:00'));
+    fix();
+    await notify(env, at('15:10'));
+    await notify(env, at('15:20'));
+    assert.equal(out.length, 1, `${match} ${late}`);
   }
-  await decide(env, 1);
-  for (const t of ['15:00', '15:10', '15:20', '15:30']) await notify(env, at(t));
-  assert.equal(new Set(out.map((e) => e.to)).size, 90);
-  assert.equal(out.length, 90);
 });
 test('signing up again looks the same and sends nothing extra that day', async () => {
   const { env, out } = setup();
   assert.equal(await subscribe(env, 'a@example.com', at('10:00')), 200);
-  assert.equal(await subscribe(env, 'a@example.com', at('11:00')), 200);
+  assert.equal(await subscribe(env, 'A@example.com', at('11:00')), 200);
   assert.equal(out.length, 1);
-  const token = tokenIn(out[0]);
   assert.equal(await subscribe(env, 'a@example.com', new Date('2026-09-05T11:00:00Z')), 200);
-  assert.equal(tokenIn(out[1]), token); // the first link still works
-  await linkPage(env, 'confirm', token, 'POST');
-  assert.equal(await subscribe(env, 'a@example.com', new Date('2026-09-07T11:00:00Z')), 200);
   assert.equal(out.length, 2);
 });
 test('bad addresses are refused and failures can be retried', async () => {
   const { env, out } = setup();
   for (const bad of ['', 'nope', 'a@b', 'a@b.com, c@d.com', null, { a: 1 }]) assert.equal(await subscribe(env, bad), 400);
-  const good = env.SEND;
-  env.SEND = async () => { throw new Error('down'); };
+  const fix = breakIt(env, /emails/);
   assert.equal(await subscribe(env, 'a@example.com', at('10:00')), 502);
-  env.SEND = good;
+  fix();
   assert.equal(await subscribe(env, 'a@example.com', at('10:01')), 200);
   assert.equal(out.length, 1);
+});
+test('unsubscribed people are deleted overnight, and can come back', async () => {
+  const { env, out, list } = setup();
+  for (const n of ['a', 'b']) await join(env, out, `${n}@example.com`);
+  list()[0].unsubscribed = true;
+  await tidy(env, at('15:00'));
+  assert.equal(list().length, 2);
+  await tidy(env, at('10:10')); // 3:10 a.m.
+  assert.deepEqual(list().map((c) => c.email), ['b@example.com']);
+  list()[0].unsubscribed = true;
+  await subscribe(env, 'b@example.com', new Date('2026-09-05T11:00:00Z'));
+  await linkPage(env, 'confirm', tokenIn(out.pop()), 'POST', new Date('2026-09-05T11:01:00Z'));
+  assert.deepEqual(list().map((c) => c.unsubscribed), [false]);
+});
+test('who asked for a confirmation is forgotten after a day', async () => {
+  const { env } = setup();
+  await subscribe(env, 'a@example.com', at('10:00'));
+  await tidy(env, at('20:00'));
+  assert.equal((await rows(env, 'confirmations')).length, 1);
+  await tidy(env, new Date('2026-09-05T10:00:00Z'));
+  assert.equal((await rows(env, 'confirmations')).length, 0);
+});
+test('earlier subscribers all move before the ride email goes out', async () => {
+  const { env, out, list } = setup();
+  for (let i = 0; i < 45; i++) await before(env, `${i}@example.com`, `t${i}`);
+  await decide(env, 1);
+  const fix = breakIt(env, /POST \/contacts/);
+  await moveToResend(env);
+  await notify(env, at('15:00'));
+  assert.deepEqual([(await rows(env, 'subscribers')).length, out.length], [45, 0]);
+  fix();
+  for (const t of ['15:10', '15:20', '15:30']) {
+    assert.equal(out.length, 0);
+    await moveToResend(env);
+    await notify(env, at(t));
+  }
+  assert.equal(new Set(out.map((e) => e.to)).size, 45);
+  assert.deepEqual([out.length, list().length, (await rows(env, 'subscribers')).length], [45, 45, 0]);
+});
+test('links in emails from before the move still work', async () => {
+  const { env, list } = setup();
+  await before(env, 'moved@example.com', 'moved');
+  await moveToResend(env);
+  await before(env, 'waiting@example.com', 'waiting', null);
+  await before(env, 'not-moved@example.com', 'not-moved');
+  await moveToResend({ ...env, RESEND: async () => { throw new Error('down'); } });
+
+  await linkPage(env, 'unsubscribe', 'moved', 'GET');
+  assert.equal(list().length, 1);
+  const fix = breakIt(env, /DELETE/);
+  assert.equal((await linkPage(env, 'unsubscribe', 'moved', 'POST')).status, 502);
+  fix();
+  for (const token of ['moved', 'moved', 'not-moved', 'nope']) assert.equal((await linkPage(env, 'unsubscribe', token, 'POST')).status, 200);
+  assert.equal(list().length, 0);
+
+  await linkPage(env, 'confirm', 'waiting', 'POST');
+  assert.deepEqual(list().map((c) => c.email), ['waiting@example.com']);
+  assert.deepEqual([await rows(env, 'subscribers'), await rows(env, 'old_links')], [[], []]);
 });
 test('the CAPTCHA only passes when Cloudflare says so', async (t) => {
   const env = { TURNSTILE_SECRET_KEY: 'secret' };

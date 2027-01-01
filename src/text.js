@@ -1,6 +1,7 @@
 import { RIDE, TEXT_NUMBER } from './config.js';
 import { localTime } from './decide.js';
-import { FROM, send } from './email.js';
+import { FROM } from './email.js';
+import { send } from './resend.js';
 
 // Texts go through Zapier and Text-Em-All, which keep the phone numbers. We only email Zapier once per ride,
 // and it texts the whole group. See "Text alerts" in the README.
