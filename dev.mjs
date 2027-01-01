@@ -10,12 +10,22 @@ const env = {
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
   // Made up, so the text signup shows. Nothing is ever sent to it.
   ZAPIER_EMAIL: 'zapier@example.com',
+  INSTAGRAM_TOKEN: 'local',
+  // Instagram posts are printed here instead of sent.
+  INSTAGRAM: async (_token, _method, path, params) => {
+    if (path.endsWith('/media')) console.log(`\n--- Instagram ${params.caption ? `album\n${params.caption}` : `page: ${params.image_url}`}\n---`);
+    return { id: 'local', status_code: 'FINISHED', data: [{ id: 'local', username: 'highlowridesf' }] };
+  },
+  // Stands in for the picture, which needs Cloudflare's browser. See the real one at /instagram?date=2026-12-31.
+  BROWSER: { quickAction: async () => new Response(await readFile(new URL('public/og.jpg', import.meta.url))) },
   RESEND_API_KEY: 'made-up',
   // Emails are printed here instead of sent. The list is forgotten when the server stops.
   RESEND: localResend((email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`)),
 };
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
-  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'] };
+  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'],
+  '/instagram': ['instagram.html', 'text/html'], '/instagram-date.js': ['instagram-date.js', 'text/javascript'],
+  ...Object.fromEntries(['ride', 'next'].map((name) => [`/instagram/${name}.jpg`, [`instagram/${name}.jpg`, 'image/jpeg']])) };
 
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
@@ -39,7 +49,7 @@ const server = createServer(async (req, res) => {
   const headers = { 'Content-Type': r.headers.get('content-type') ?? 'text/plain' };
   for (const name of ['Location', 'Set-Cookie']) if (r.headers.has(name)) headers[name] = r.headers.get(name);
   res.writeHead(r.status, headers);
-  res.end(await r.text());
+  res.end(Buffer.from(await r.arrayBuffer()));
 });
 
 // Several agents can run this at once, each in its own worktree, so a busy port means trying the next one.

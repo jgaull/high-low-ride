@@ -4,15 +4,16 @@ A page that says whether tonight's ride is on. It's on when the next day's low a
 
 Temperature and rain come from the National Weather Service. Wind comes from Open-Meteo, which is free for non-commercial use and asks for a credit on the page. The limits were tested on its archive, so changing the wind source means testing them again.
 
-- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and temperatures also appear as text in `public/index.html` and `public/app.js`, and the place and times in `src/email.js`.
+- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and temperatures also appear as text in `public/index.html` and `public/app.js`, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the pictures in `public/instagram/`.
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
 - `src/resend.js`: everything we ask of Resend, which sends the emails and keeps the list. See “Email list” below.
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
+- `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts. The website doesn’t use it. Edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and `slides.mjs`, which makes two of the Instagram pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
@@ -21,7 +22,7 @@ Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](
 
 `npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock, the emails, the texts and the RSVPs. The local server prints emails in the terminal instead of sending them, and forgets its email list when it stops.
+`npm test` checks the lock, the emails, the texts, the RSVPs and the Instagram post. The local server prints emails and Instagram posts in the terminal instead of sending them, and forgets its email list when it stops. Open `/instagram?date=2026-12-31` to see the picture for a date.
 
 ## Put it online (Cloudflare)
 
@@ -55,6 +56,24 @@ Keep both messages under 160 plain characters, or each one costs double. Text-Em
 Then run `npx wrangler secret put ZAPIER_EMAIL` with the address the Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn texts off, delete it.
 
 The number is `TEXT_NUMBER` in `src/config.js`.
+
+## Instagram
+
+Off until the secret below is set. Each post is an album of three pictures. Only the first changes: it has the date on it.
+
+On a ride day the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
+
+The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
+
+The account must be a Business or Creator account. Its name is `ACCOUNT` in `src/instagram.js`, and nothing is posted to any other. At [developers.facebook.com](https://developers.facebook.com):
+
+1. Make an app owned by a business, with the “Manage messaging & content on Instagram” use case. Under “Permissions and features”, add `instagram_basic` and `instagram_content_publish`.
+2. Under App roles, add the account as an Instagram Tester, then accept the invite on instagram.com, under Settings → Website permissions → Apps and websites.
+3. Under Facebook Login for Business → Configurations, make one with a system-user token that never expires, Instagram accounts as its only asset, and those two permissions.
+4. Under “API setup with Unified login”, pick that configuration, set the redirect URL to this site, and generate a token.
+5. Publish the app. Until then, only people with a role on it can see its posts.
+
+Then run `npx wrangler secret put INSTAGRAM_TOKEN`. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete it. If the token stops working, generate another and set the secret again.
 
 ## Deploys
 
