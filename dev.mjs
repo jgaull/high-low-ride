@@ -7,14 +7,13 @@ import { localDb } from './local-db.mjs';
 const env = {
   DB: localDb(fileURLToPath(new URL('.dev.db', import.meta.url))),
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
-  // Made up, so the text signup shows. Nothing is ever sent to them.
+  // Made up, so the text signup shows. Nothing is ever sent to it.
   ZAPIER_EMAIL: 'zapier@example.com',
-  TEXT_NUMBER: '+14155550100',
   // Emails are printed here instead of sent.
   SEND: async (_env, email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`),
 };
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
-  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'] };
+  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/join-ride.svg': ['join-ride.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'] };
 
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');

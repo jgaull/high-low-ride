@@ -33,17 +33,17 @@ The switch at the bottom of the page shows the real call, a ride day, a no-ride 
 
 ## Text alerts
 
-Off until both secrets below are set. Text-Em-All sends the texts and keeps the phone numbers; this site never sees them. It needs a Text-Em-All account with a registered number and a group called `High Low Ride`, and two Zaps in Zapier:
+Off until the secret below is set. Text-Em-All sends the texts and keeps the phone numbers; this site never sees them. It needs a Text-Em-All account with a registered number.
 
-- **Ride alert.** Trigger: Email by Zapier, New Inbound Email. Action: Text-Em-All, Send Broadcast, to the group. The message is typed into the Zap: `High Low Ride: Tonight we ride! Meet at Duboce Park (Duboce & Steiner) at 7:30 p.m., roll out at 8. RSVP: highlow.bike Reply STOP to stop`. Keep it under 160 plain characters, or each text costs double. If the place or times change, change it there too.
-- **Signup.** Trigger: Text-Em-All, New Inbound Text. Action: Text-Em-All, Create/Update Contact, with the sender’s number, in the group.
+**Signup** is Text-Em-All’s own feature, without Zapier. Make a group called `High Low Ride`, turn on its join reply and set its join keyword to `JOIN RIDE` (keywords have to start with JOIN). Anyone who texts that is added and gets the reply: `High Low Ride: You're in! We'll text you when the ride is on, about 12 times a year. Reply STOP to stop.`
 
-Then set the secrets with `npx wrangler secret put NAME`:
+**Ride alert** is a Zap. Trigger: Email by Zapier, New Inbound Email. Action: Text-Em-All, Send Broadcast, to the group. The message is typed into the Zap: `High Low Ride: Tonight we ride! Meet at Duboce Park (Duboce & Steiner) at 7:30 p.m., roll out at 8. RSVP: highlow.bike Reply STOP to stop`. If the place or times change, change it there too. Each ride uses one of Zapier’s 100 free tasks a month.
 
-- `ZAPIER_EMAIL`: the address the first Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password.
-- `TEXT_NUMBER`: the Text-Em-All number, like `+14155550100`. The page shows it once both are set.
+Keep both messages under 160 plain characters, or each one costs double. Text-Em-All charges for every text it sends, join replies included.
 
-They aren’t in `wrangler.jsonc`, because the site works without them. To turn texts off, delete either one. Each ride uses one of Zapier’s 100 free tasks a month and each text someone sends us uses another. Text-Em-All charges per text sent.
+Then run `npx wrangler secret put ZAPIER_EMAIL` with the address the Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn texts off, delete it.
+
+The number is `TEXT_NUMBER` in `src/config.js`. If it changes, also make a new `public/join-ride.svg` with any QR code maker, containing `SMSTO:<number>:JOIN RIDE`, and scan it to check.
 
 ## Deploys
 

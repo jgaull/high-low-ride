@@ -24,7 +24,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | Path | What's there |
 |---|---|
 | `src/worker.js` | Routes and the scheduled job only. No logic |
-| `src/config.js` | The ride's place, times and limits |
+| `src/config.js` | The ride's place, times and limits, and the text number |
 | `src/decide.js` | Forecast, the once-a-day call and its history |
 | `src/email.js` | Signups, CAPTCHA and emails |
 | `src/rsvp.js` | RSVPs and their count |

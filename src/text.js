@@ -1,11 +1,11 @@
-import { RIDE } from './config.js';
+import { RIDE, TEXT_NUMBER } from './config.js';
 import { localTime } from './decide.js';
 import { FROM, send } from './email.js';
 
 // Texts go through Zapier and Text-Em-All, which keep the phone numbers. We only email Zapier once per ride,
 // and it texts the whole group. See "Text alerts" in the README.
-// Off until both settings are there, so nobody can sign up for texts that won't come.
-export const textNumber = (env) => (env.ZAPIER_EMAIL && /^\+1\d{10}$/.test(env.TEXT_NUMBER ?? '') ? env.TEXT_NUMBER : null);
+// The page hides the number until the setting is there, so nobody signs up for texts that won't come.
+export const textNumber = (env) => (env.ZAPIER_EMAIL ? TEXT_NUMBER : null);
 
 // Runs every 10 minutes, before the ride emails, so a long email list can't use up the day's sends first.
 // A failure here must never stop those emails.

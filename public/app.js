@@ -110,11 +110,11 @@
     $('going').textContent = !s.going ? 'Be the first to say you’re in.' : s.going === 1 ? '1 person is going' : `${s.going.toLocaleString('en-US')} people are going`;
   }
 
-  // Hidden until texts are set up. The link opens a text with RIDE already typed.
+  // Hidden until texts are set up. The link opens a text with JOIN RIDE already typed.
   function showTexts({ textNumber }) {
     $('texts').hidden = !textNumber;
     if (!textNumber) return;
-    $('textlink').href = `sms:${textNumber}?&body=RIDE`; // iPhones need the &, Android needs the ?
+    $('textlink').href = `sms:${textNumber}?&body=JOIN%20RIDE`; // iPhones need the &, Android needs the ?
     $('textlink').textContent = textNumber.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1)\u00a0$2-$3');
   }
 
