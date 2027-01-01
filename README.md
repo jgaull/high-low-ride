@@ -73,6 +73,6 @@ What to do when a change needs more than code:
 - **Schedule, domain, and other Cloudflare settings:** change `wrangler.jsonc`. Changes made in the dashboard can be overwritten by the next deploy.
 - **Anything else that has to happen on every deploy:** add a step to the workflow.
 
-To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration. Don't go back to a version from before Resend kept the email list: it looks for addresses in our database, finds none, and emails nobody. Fix forward instead.
+To undo a bad deploy, revert it on `main`, or run `npx wrangler rollback` for the quickest fix. Neither one undoes a migration. Don't go back to a version from before Resend kept the email list: it looks for addresses in a table that’s gone, so signups and ride emails would fail. Fix forward instead.
 
 Resend's free plan holds 1,000 contacts, and ride emails to them are unlimited. Past that it's a monthly plan. Single emails are limited to 100 a day: that's signup confirmations and the message to Zapier.
