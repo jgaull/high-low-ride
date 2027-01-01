@@ -48,10 +48,11 @@ globalThis.fetch = async (url, init = {}) => {
     done = true;
     if (!publish) { console.log('The draft is finished and Instagram is ready to publish it. Stopping here, nothing was posted.'); return Response.json({ id: 'not-posted' }); }
   }
+  const started = Date.now();
   const r = await realFetch(url, init);
   const answer = await r.clone().json().catch(() => ({}));
   const what = path.endsWith('/assigned_instagram_accounts') ? 'account' : path.endsWith('/media_publish') ? 'publish' : path.endsWith('/media') ? (picture ? `page ${body.get('video_url') ?? body.get('image_url')}` : 'album') : 'album status';
-  console.log(`${r.ok ? 'ok    ' : 'FAILED'} ${what}${answer.status_code ? `: ${answer.status_code}` : ''}`);
+  console.log(`${r.ok ? 'ok    ' : 'FAILED'} ${what}${answer.status_code ? `: ${answer.status_code}` : ''} (${Math.round((Date.now() - started) / 1000)}s)`);
   if (!r.ok && path.endsWith('/media_publish')) done = false;
   return r;
 };

@@ -5,10 +5,11 @@ import { localTime } from './decide.js';
 const API = 'https://graph.facebook.com';
 const VERSION = 'v27.0';
 const ACCOUNT = 'highlowridesf';
+const TIMEOUT = 90_000; // Instagram downloads each picture before it answers, which has taken over 15 seconds
 
 async function graph(token, method, path, params = {}) {
   const url = new URL(`${API}/${path}`);
-  const init = { method, headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) };
+  const init = { method, headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT) };
   if (method === 'POST') init.body = new URLSearchParams(params);
   else url.search = new URLSearchParams(params);
   const r = await fetch(url, init);
