@@ -48,4 +48,15 @@ export async function goingLink(db, request, now = new Date()) {
   return new Response(null, { status: 302, headers });
 }
 
-export const forget = (db, now = new Date()) => db.prepare('DELETE FROM rsvps WHERE date < ?').bind(localTime(now).date).run();
+// Deletes past RSVPs, keeping only how many there were. Both happen or neither does, so a failure can't lose a count.
+// It adds to the saved count because an RSVP sent right at midnight can land after the first delete.
+export const forget = (db, now = new Date()) => {
+  const { date } = localTime(now);
+  return db.batch([
+    db.prepare(
+      `INSERT INTO ride_counts (date, going) SELECT date, COUNT(*) FROM rsvps WHERE date < ? GROUP BY date
+       ON CONFLICT(date) DO UPDATE SET going = going + excluded.going`,
+    ).bind(date),
+    db.prepare('DELETE FROM rsvps WHERE date < ?').bind(date),
+  ]);
+};

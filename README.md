@@ -11,7 +11,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/resend.js`: everything we ask of Resend, which sends the emails and keeps the list. See “Email list” below.
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/discord.js`: the Discord post that goes out when the ride is on. See “Discord” below.
-- `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
+- `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day. Only the total stays, in the `ride_counts` table, one row per ride. Nothing on the site reads it. A ride without a row had no RSVPs, or was before we started counting in January 2027.
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
