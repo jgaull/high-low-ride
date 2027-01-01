@@ -44,11 +44,11 @@ test('a ride day is posted once, with the picture and the forecast', async () =>
   for (const t of ['15:00', '15:10', '20:00']) await post(env, at(t));
   assert.deepEqual(ig.posts, ['draft1']);
   const made = ig.calls.filter((c) => c.params?.is_carousel_item).map((c) => c.params);
-  assert.deepEqual(made.map((p) => p.image_url), ['2026-09-04', 'ride', 'next'].map((n) => `https://test/instagram/${n}.jpg`));
+  assert.deepEqual(made.map((p) => p.image_url), ['2026-09-04', 'ride', 'what', 'next'].map((n) => `https://test/instagram/${n}.jpg`));
   assert.ok(made.every((p) => p.alt_text && !p.caption));
   assert.equal(ig.albums.length, 1);
   assert.equal(ig.albums[0].media_type, 'CAROUSEL');
-  assert.equal(ig.albums[0].children, 'page1,page2,page3');
+  assert.equal(ig.albums[0].children, 'page1,page2,page3,page4');
   assert.deepEqual(ig.shots, ['https://test/instagram?date=2026-09-04']);
   assert.match(ig.albums[0].caption, /low is 61°/);
 });
@@ -85,10 +85,10 @@ test('pages that are slow to process are reused once, then replaced', async () =
   ig.fail.album = 2;
   await post(env, at('15:00'));
   await post(env, at('15:10'));
-  assert.equal(ig.pages, 3);
+  assert.equal(ig.pages, 4);
   await post(env, at('15:20'));
-  assert.equal(ig.pages, 6);
-  assert.equal(ig.albums[0].children, 'page4,page5,page6');
+  assert.equal(ig.pages, 8);
+  assert.equal(ig.albums[0].children, 'page5,page6,page7,page8');
   assert.deepEqual(ig.posts, ['draft1']);
 });
 test('every page that never changes is a JPEG in the folder the site serves', async () => {
@@ -138,8 +138,8 @@ test('a page gets minutes, and a whole run still ends before the next one', asyn
   t.mock.method(AbortSignal, 'timeout', (ms) => { waits.push(ms); return new AbortController().signal; });
   t.mock.method(globalThis, 'fetch', async () => Response.json({ id: '7', data: [{ id: '7', username: 'highlowridesf' }], status_code: 'FINISHED' }));
   await post(env, at('15:00'));
-  const pages = waits.slice(1, 4), others = [waits[0], ...waits.slice(4)];
-  assert.deepEqual([pages.length, others.length], [3, 4]);
+  const pages = waits.slice(1, 5), others = [waits[0], ...waits.slice(5)];
+  assert.deepEqual([pages.length, others.length], [4, 4]);
   others.push(others[0], 15_000); // with a video, two more requests
   assert.ok(Math.min(...pages) >= 5 * 60_000);
   assert.ok(Math.max(...pages) + others.reduce((a, b) => a + b) < 9 * 60_000);
@@ -164,7 +164,7 @@ async function filmed(t, { ready = false, start = 204 } = {}) {
     gh.looked.push(url);
     return new Response(null, { status: gh.ready ? 200 : 404 });
   });
-  const firsts = () => made.ig.calls.filter((c) => c.params?.is_carousel_item).filter((_, i) => i % 3 === 0).map((c) => (c.params.video_url ? 'video' : 'picture'));
+  const firsts = () => made.ig.calls.filter((c) => c.params?.is_carousel_item).filter((_, i) => i % 4 === 0).map((c) => (c.params.video_url ? 'video' : 'picture'));
   return { ...made, gh, firsts };
 }
 const quiet = (t) => t.mock.method(console, 'error', () => {});
@@ -209,7 +209,7 @@ test('the album waits for the video to be processed', async (t) => {
   assert.equal(ig.albums.length, 0);
   ig.state = 'FINISHED';
   await post(env, at('15:20'));
-  assert.equal(ig.pages, 3);
+  assert.equal(ig.pages, 4);
   assert.deepEqual(ig.posts, ['draft1']);
 });
 test('a video Instagram rejects, or takes over an hour on, is swapped for the picture', async (t) => {

@@ -1,11 +1,11 @@
-// Makes the pages of the Instagram album that are the same every time. The ride page comes from the site's own section,
-// so its words have one home. Start the site with `npm run dev`, then run this with the address it printed: node social/slides.mjs http://localhost:8787
+// Makes the pages of the Instagram album that are the same every time. The first two come from the site's own
+// sections, so their words have one home. Start the site with `npm run dev`, then run this with the address it printed: node social/slides.mjs http://localhost:8787
 // Needs Google Chrome.
 import { writeFileSync } from 'node:fs';
 import { withPage } from './chrome.mjs';
 
 const site = process.argv[2] ?? 'http://localhost:8787';
-const slides = ['ride', 'next']; // each is the class of a section
+const slides = ['ride', 'what', 'next']; // each is the class of a section
 // Half of 1080 by 1350, drawn at double size, which is about how big it looks on a phone.
 const WIDE = 540, HIGH = 675;
 const css = `
@@ -29,6 +29,11 @@ const css = `
   .slide.ride .cards p { font-size:17px; }
   .slide.ride .cards strong { font-size:22px; }
   .slide.ride .cards strong ~ a { padding:0; }
+  .slide.what h2 + p { font-size:23px; }
+  .slide.what .cards { gap:14px; margin-top:28px; }
+  .slide.what .cards > div { grid-template-columns:130px minmax(0,1fr); padding:22px; }
+  .slide.what .cards b { font-size:40px; }
+  .slide.what .cards p { font-size:23px; font-weight:700; }
   .slide.next { background:#ffc36b; color:#331631; }
   .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; }
   .slide.next .cards p { font-size:23px; font-weight:700; }
