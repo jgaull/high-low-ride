@@ -14,7 +14,7 @@ const css = `
   body > :not(main), section, .skip { display:none !important; }
   main { margin:0; padding:0; }
   a { text-decoration:none; }
-  .slide { display:flex !important; flex-direction:column; align-items:stretch; gap:0; width:${WIDE}px; height:${HIGH}px; padding:66px 38px 34px !important; }
+  .slide { display:flex !important; flex-direction:column; justify-content:center; align-items:stretch; gap:0; width:${WIDE}px; height:${HIGH}px; padding:34px 38px !important; }
   .slide h2 { font-size:57px; }
   .slide h2 + p { margin-top:14px; font-size:21px; line-height:1.35; font-weight:600; }
   .slide .cards { gap:12px; margin-top:24px; }
@@ -22,9 +22,7 @@ const css = `
   .slide .cards b { font-size:35px; }
   .slide .cards p { text-wrap:balance; font-size:19px; line-height:1.35; }
   .slide .cards strong { font-size:23px; }
-  /* The card sits halfway between the line above it and the bottom of the picture. */
-  .slide.next { padding-bottom:0 !important; background:#ffc36b; color:#331631; }
-  .slide.next .cards { margin-block:auto; }
+  .slide.next { background:#ffc36b; color:#331631; }
   .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; }
   .slide.next .cards p { font-size:23px; font-weight:700; }
   .slide.next .cards b { display:block; margin-top:12px; font-size:59px; }`;
