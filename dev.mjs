@@ -12,9 +12,7 @@ const env = {
   ZAPIER_EMAIL: 'zapier@example.com',
   DISCORD_WEBHOOK: 'local',
   // Discord posts are printed here instead of sent.
-  DISCORD: async (_address, { content }, files) => console.log(`\n--- Discord\n${content}\n${files.map((f) => `[${f.name}, ${f.data.byteLength} bytes]`).join('\n')}\n---`),
-  // Stands in for Cloudflare's way to read public/.
-  ASSETS: { fetch: async (url) => new Response(await readFile(new URL(`public${new URL(url).pathname}`, import.meta.url))) },
+  DISCORD: async (_address, { content }, file) => console.log(`\n--- Discord\n${content}\n[${file.name}, ${file.data.byteLength} bytes]\n---`),
   INSTAGRAM_TOKEN: 'local',
   // Instagram posts are printed here instead of sent.
   INSTAGRAM: async (_token, _method, path, params) => {

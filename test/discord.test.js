@@ -9,14 +9,11 @@ const DATE = '2026-09-04';
 const at = (t) => new Date(`${DATE}T${t}:00Z`); // 15:00Z is 8 a.m.
 const PICTURE = new Uint8Array([0xff, 0xd8, 1]);
 const text = (data) => new TextDecoder().decode(data);
-const names = (files) => files.map((f) => f.name);
-const STILLS = ['ride.jpg', 'what.jpg', 'next.jpg'];
 async function setup({ ride = 1, ...more } = {}) {
   const out = [], shots = [];
   const env = {
     DB: localDb(), DISCORD_WEBHOOK: WEBHOOK,
-    DISCORD: async (address, message, files) => { out.push({ address, message, files }); },
-    ASSETS: { fetch: async (url) => new Response(`asset ${new URL(url).pathname}`) },
+    DISCORD: async (address, message, file) => { out.push({ address, message, file }); },
     BROWSER: { quickAction: async (_action, { url }) => { shots.push(url); return new Response(PICTURE); } },
     ...more,
   };
@@ -34,17 +31,16 @@ function github(t) {
   return gh;
 }
 
-test('posts once, with the four pages and the caption Instagram gets', async () => {
+test('posts once, with the picture and the caption Instagram gets', async () => {
   const { env, out, shots } = await setup();
   for (const time of ['15:00', '15:10', '20:00']) await postToDiscord(env, at(time));
   assert.equal(out.length, 1);
-  const [{ address, message, files }] = out;
+  const [{ address, message, file }] = out;
   assert.equal(address, WEBHOOK);
   assert.deepEqual(message, { content: caption(60.8), allowed_mentions: { parse: [] } });
-  assert.deepEqual(names(files), [`${DATE}.jpg`, ...STILLS]);
-  assert.deepEqual(files.map((f) => f.alt), pages(DATE).map(([, alt]) => alt));
-  assert.deepEqual(new Uint8Array(files[0].data), PICTURE);
-  assert.deepEqual(files.slice(1).map((f) => text(f.data)), STILLS.map((name) => `asset /instagram/${name}`));
+  assert.equal(file.name, `${DATE}.jpg`);
+  assert.equal(file.alt, pages(DATE)[0][1]);
+  assert.deepEqual(new Uint8Array(file.data), PICTURE);
   assert.equal(shots.length, 1);
 });
 test('Instagram reuses the picture made for Discord', async () => {
@@ -71,11 +67,25 @@ test('waits for the video, which only gets started once', async (t) => {
   assert.equal(out.length, 0);
   gh.ready = true;
   await postToDiscord(env, at('15:20'));
-  assert.deepEqual(names(out[0].files), [`${DATE}.mp4`, ...STILLS]);
-  assert.equal(text(out[0].files[0].data), 'the video');
-  assert.equal(out[0].files[0].type, 'video/mp4');
+  assert.equal(out[0].file.name, `${DATE}.mp4`);
+  assert.equal(text(out[0].file.data), 'the video');
+  assert.equal(out[0].file.type, 'video/mp4');
   assert.equal(gh.started, 1);
   assert.equal(shots.length, 0);
+});
+test('a video that fails to download is tried again', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const gh = github(t);
+  const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
+  await postToDiscord(env, at('15:00'));
+  gh.ready = true;
+  const { fetch } = globalThis;
+  globalThis.fetch = async (url, init) => (init?.method === 'HEAD' ? fetch(url, init) : new Response('', { status: 500 }));
+  await postToDiscord(env, at('15:10'));
+  globalThis.fetch = fetch;
+  assert.equal(out.length, 0);
+  await postToDiscord(env, at('15:20'));
+  assert.equal(out[0].file.name, `${DATE}.mp4`);
 });
 test('a video that is not there in time is swapped for the picture', async (t) => {
   const gh = github(t);
@@ -83,7 +93,7 @@ test('a video that is not there in time is swapped for the picture', async (t) =
   await postToDiscord(env, at('15:00'));
   gh.ready = true; // finished just too late, so Instagram gets the picture too
   await postToDiscord(env, at('15:25'));
-  assert.equal(names(out[0].files)[0], `${DATE}.jpg`);
+  assert.equal(out[0].file.name, `${DATE}.jpg`);
 });
 test('a late post has what Instagram has', async (t) => {
   const gh = github(t);
@@ -92,7 +102,7 @@ test('a late post has what Instagram has', async (t) => {
     const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
     await env.DB.prepare('INSERT INTO instagram_posts (date, video, posted_at) VALUES (?, ?, ?)').bind(DATE, video, at('15:20').toISOString()).run();
     await postToDiscord(env, at('18:00'));
-    assert.equal(names(out[0].files)[0], first);
+    assert.equal(out[0].file.name, first);
   }
   assert.equal(gh.started, 0);
 });
@@ -100,7 +110,6 @@ test('a failure at any step does not throw, and is retried', async (t) => {
   t.mock.method(console, 'error', () => {});
   const broken = {
     DISCORD: async () => { throw new Error('down'); },
-    ASSETS: { fetch: async () => new Response('', { status: 404 }) },
     BROWSER: { quickAction: async () => new Response('limit', { status: 429 }) },
   };
   for (const part of Object.keys(broken)) {
@@ -123,7 +132,7 @@ test('if the database fails too, the log has both errors and does not promise a 
   assert.match(lines[0], /Discord down/);
   assert.match(lines[1], /won’t be tried again today.*D1 down/);
 });
-test('the webhook gets the files the way Discord expects, and its address stays out of the logs', async (t) => {
+test('the webhook gets the file the way Discord expects, and its address stays out of the logs', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
   const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
   const send = async (more) => postToDiscord((await setup({ DISCORD: undefined, ...more })).env, at('15:00'));
@@ -133,12 +142,11 @@ test('the webhook gets the files the way Discord expects, and its address stays 
   assert.equal(method, 'POST');
   const message = JSON.parse(body.get('payload_json'));
   assert.equal(message.content, caption(60.8));
-  assert.deepEqual(message.attachments, pages(DATE).map(([name, alt], id) => ({ id, filename: `${name}.jpg`, description: alt })));
-  assert.ok(message.attachments.every((a) => a.description.length <= 1024)); // Discord's limit
-  for (const [i, name] of [`${DATE}.jpg`, ...STILLS].entries()) {
-    assert.equal(body.get(`files[${i}]`).name, name);
-    assert.equal(body.get(`files[${i}]`).type, 'image/jpeg');
-  }
+  const alt = pages(DATE)[0][1];
+  assert.deepEqual(message.attachments, [{ id: 0, filename: `${DATE}.jpg`, description: alt }]);
+  assert.ok(alt.length <= 1024); // Discord's limit
+  assert.equal(body.get('files[0]').name, `${DATE}.jpg`);
+  assert.equal(body.get('files[0]').type, 'image/jpeg');
   assert.equal(log.mock.callCount(), 0);
 
   fetched.mock.mockImplementation(async () => new Response('', { status: 404 }));
