@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- The picture for the ride-day Instagram post. src/instagram.js takes a screenshot of it, 1080 by 1350. Nobody visits it.
+     Try it at /instagram?date=2026-12-31 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Instagram post | High Low Ride</title>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@700&display=block" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .hero { width:1080px; height:1350px; max-height:none; padding:60px 80px; }
+  .sun { animation:none; }
+  .name { font-size:48px; }
+  .answer { margin-top:16px; max-width:none; }
+  h1 { font-size:146px; line-height:1; max-width:700px; letter-spacing:-.015em; }
+  .detail { margin-top:22px; max-width:none; font-size:42px; font-weight:700; line-height:1.25; }
+</style>
+</head>
+<body data-sky="sunset">
+<header class="hero">
+  <div id="scene"></div>
+  <p class="name" id="date"></p>
+  <div class="answer">
+    <h1>Tonight we ride!</h1>
+    <p class="detail">Meet at Duboce Park, 7:30 p.m.
+Roll out at 8 p.m.</p>
+  </div>
+</header>
+<script src="/scene.js"></script>
+<script src="/instagram-date.js"></script>
+</body>
+</html>

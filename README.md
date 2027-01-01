@@ -10,6 +10,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/email.js`: signups, and the email that goes out when the ride is on.
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
+- `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
 - `social/`: the profile picture for social media accounts. The website doesn’t use it. Edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
@@ -20,7 +21,7 @@ Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](
 
 `npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock, the emails, the texts and the RSVPs. The local server prints emails in the terminal instead of sending them.
+`npm test` checks the lock, the emails, the texts, the RSVPs and the Instagram post. The local server prints emails and Instagram posts in the terminal instead of sending them. Open `/instagram?date=2026-12-31` to see the picture for a date.
 
 ## Put it online (Cloudflare)
 
@@ -44,6 +45,14 @@ Keep both messages under 160 plain characters, or each one costs double. Text-Em
 Then run `npx wrangler secret put ZAPIER_EMAIL` with the address the Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn texts off, delete it.
 
 The number is `TEXT_NUMBER` in `src/config.js`.
+
+## Instagram
+
+Off until the secret below is set. On a ride day the Worker makes the picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up.
+
+The account must be a Business or Creator account. At [developers.facebook.com](https://developers.facebook.com), make an app, add Instagram with Instagram Login, add your account to it, and generate a token with the `instagram_business_basic` and `instagram_business_content_publish` permissions. The token decides which account gets the posts.
+
+Then run `npx wrangler secret put INSTAGRAM_TOKEN`. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete it. The token lasts 60 days, but the Worker refreshes it every week and keeps the new one in the database. If it ever lapses, generate another and set the secret again.
 
 ## Deploys
 

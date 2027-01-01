@@ -9,11 +9,20 @@ const env = {
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', // Cloudflare's public test key, always passes
   // Made up, so the text signup shows. Nothing is ever sent to it.
   ZAPIER_EMAIL: 'zapier@example.com',
+  INSTAGRAM_TOKEN: 'local',
+  // Instagram posts are printed here instead of sent.
+  INSTAGRAM: async (_token, _method, path, params) => {
+    if (path.endsWith('/media')) console.log(`\n--- Instagram post: ${params.image_url}\n${params.caption}\n---`);
+    return { id: 'local', user_id: 'local', status_code: 'FINISHED', access_token: 'local' };
+  },
+  // Stands in for the picture, which needs Cloudflare's browser. See the real one at /instagram?date=2026-12-31.
+  BROWSER: { quickAction: async () => new Response(await readFile(new URL('public/og.jpg', import.meta.url))) },
   // Emails are printed here instead of sent.
   SEND: async (_env, email) => console.log(`\n--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`),
 };
 const files = { '/stations': ['../stations/map.html', 'text/html'], '/': ['index.html', 'text/html'], '/scene.js': ['scene.js', 'text/javascript'], '/preview.js': ['../preview.js', 'text/javascript'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
-  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'] };
+  '/favicon.svg': ['favicon.svg', 'image/svg+xml'], '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'], '/og.jpg': ['og.jpg', 'image/jpeg'],
+  '/instagram': ['instagram.html', 'text/html'], '/instagram-date.js': ['instagram-date.js', 'text/javascript'] };
 
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
