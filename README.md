@@ -67,6 +67,8 @@ To set it up, open the channel’s settings in Discord, then Integrations → We
 
 Anyone who has the URL can post to the channel, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete the secret. If the URL leaks, delete the webhook in Discord and make another.
 
+The page’s “Join” card links to the server with an invite in `public/index.html`. An invite there has to be one that never expires and has no limit on uses.
+
 ## Instagram
 
 Off until the secret below is set. Each post is an album of four pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
