@@ -51,6 +51,7 @@ test('a ride day is posted once, with the picture and the forecast', async () =>
   assert.equal(ig.albums[0].children, 'page1,page2,page3,page4');
   assert.deepEqual(ig.shots, ['https://test/instagram?date=2026-09-04']);
   assert.match(ig.albums[0].caption, /low is 61°/);
+  assert.match(ig.albums[0].caption, /RSVP at highlow\.bike$/);
 });
 test('nothing is posted without a ride, too late, or without a token', async () => {
   for (const [ride, now, token] of [[0, at('15:00'), 'first'], [1, new Date('2026-09-05T02:00:00Z'), 'first'], [1, new Date('2026-09-05T15:00:00Z'), 'first'], [1, at('15:00'), undefined]]) {

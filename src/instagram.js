@@ -35,13 +35,14 @@ async function accountId(env, token) {
   return account.id;
 }
 
-export const caption = (low) => `Tonight we ride! The High Low Ride is on.
+// Links in Instagram captions can't be tapped. Discord's can, so discord.js passes its own `rsvp`.
+export const caption = (low, rsvp = 'RSVP at highlow.bike') => `Tonight we ride! The High Low Ride is on.
 
 Tomorrow’s low is ${Math.round(low)}°, which makes tonight a High Low.
 
 Meet up at Duboce Park at 7:30 p.m., at Duboce and Steiner. Roll out at 8 p.m.
 
-Bring lights and something to share. RSVP at highlow.bike`;
+Bring lights and something to share. ${rsvp}`;
 
 // A screenshot of public/instagram.html with the ride's date on it. It's saved, so Instagram's download, or anyone
 // else's, can't use up the browser time.

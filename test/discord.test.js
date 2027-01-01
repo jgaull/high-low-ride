@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDb } from '../local-db.mjs';
 import { postToDiscord } from '../src/discord.js';
-import { caption, pages, post } from '../src/instagram.js';
+import { pages, post } from '../src/instagram.js';
 
 const WEBHOOK = 'https://discord.example/api/webhooks/1/made-up';
 const DATE = '2026-09-04';
@@ -31,13 +31,19 @@ function github(t) {
   return gh;
 }
 
-test('posts once, with the picture and the caption Instagram gets', async () => {
+test('posts once, with the picture Instagram gets and a caption with an RSVP link', async () => {
   const { env, out, shots } = await setup();
   for (const time of ['15:00', '15:10', '20:00']) await postToDiscord(env, at(time));
   assert.equal(out.length, 1);
   const [{ address, message, file }] = out;
   assert.equal(address, WEBHOOK);
-  assert.deepEqual(message, { content: caption(60.8), allowed_mentions: { parse: [] } });
+  assert.deepEqual(message, { flags: 4, allowed_mentions: { parse: [] }, content: `Tonight we ride! The High Low Ride is on.
+
+Tomorrow’s low is 61°, which makes tonight a High Low.
+
+Meet up at Duboce Park at 7:30 p.m., at Duboce and Steiner. Roll out at 8 p.m.
+
+Bring lights and something to share. [RSVP](https://highlow.bike)` });
   assert.equal(file.name, `${DATE}.jpg`);
   assert.equal(file.alt, pages(DATE)[0][1]);
   assert.deepEqual(new Uint8Array(file.data), PICTURE);
@@ -158,7 +164,8 @@ test('the webhook gets the file the way Discord expects, and its address stays o
   assert.equal(String(url), `${WEBHOOK}?wait=true`);
   assert.equal(method, 'POST');
   const message = JSON.parse(body.get('payload_json'));
-  assert.equal(message.content, caption(60.8));
+  assert.match(message.content, /\[RSVP\]\(https:\/\/highlow\.bike\)$/);
+  assert.equal(message.flags, 4);
   const alt = pages(DATE)[0][1];
   assert.deepEqual(message.attachments, [{ id: 0, filename: `${DATE}.jpg`, description: alt }]);
   assert.ok(alt.length <= 1024); // Discord's limit

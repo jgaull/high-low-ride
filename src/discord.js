@@ -1,20 +1,28 @@
 import { Buffer } from 'node:buffer';
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
+import { site } from './email.js';
 import { caption, makePicture, pages, useVideo } from './instagram.js';
 import { videoUrl } from './video.js';
 
 // Short, because Instagram's turn comes after this and has to end before the next run.
 const DOWNLOAD_TIMEOUT = 15_000, UPLOAD_TIMEOUT = 30_000;
 
+// Discord won't make a link of words that look like an address themselves, so the link is just on “RSVP”.
+export const message = (env, low) => ({
+  content: caption(low, `[RSVP](${site(env)})`),
+  flags: 4, // no preview of the website under the video
+  allowed_mentions: { parse: [] },
+});
+
 // Anyone with the webhook's address can post to the channel, so it must never end up in an error or the logs.
-async function webhook(address, message, file) {
+async function webhook(address, post, file) {
   let r;
   try {
     const url = new URL(address);
     url.searchParams.set('wait', 'true'); // without this, Discord says yes before it has saved the message
     const body = new FormData();
-    body.set('payload_json', JSON.stringify({ ...message, attachments: [{ id: 0, filename: file.name, description: file.alt }] }));
+    body.set('payload_json', JSON.stringify({ ...post, attachments: [{ id: 0, filename: file.name, description: file.alt }] }));
     body.set('files[0]', new Blob([file.data], { type: file.type }), file.name);
     r = await fetch(url, {
       method: 'POST',
@@ -64,7 +72,7 @@ export async function postToDiscord(env, now = new Date()) {
     if (!mine) return;
     try {
       // Local dev and tests swap in their own env.DISCORD, so they never post for real.
-      await (env.DISCORD ?? webhook)(env.DISCORD_WEBHOOK, { content: caption(ride.low_f), allowed_mentions: { parse: [] } }, file);
+      await (env.DISCORD ?? webhook)(env.DISCORD_WEBHOOK, message(env, ride.low_f), file);
     } catch (e) {
       // If Discord posted it but its answer got lost, the retry posts twice. That beats not posting at all.
       console.error('Discord post failed:', e.message);
