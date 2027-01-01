@@ -28,8 +28,8 @@ const css = `
   .slide.link .cards { margin-top:38px; }
   .slide.link .cards > div { display:block; padding:40px 20px 44px; background:#ffe3b8; border-color:#ffe3b8; text-align:center; }
   .slide.link .cards b { font-size:61px; }`;
-// Left off the ride page to make room. The first page of the album already has the place and time.
-const skip = ['Only if', 'Meet'];
+// Left off the ride page, so the other cards can be big.
+const skip = ['Only if', 'Any day'];
 // The one page that isn't on the site.
 const link = `<section class="link"><h2>Link in bio</h2><p>RSVP and check the forecast.</p><div class="cards"><div><b>highlow.bike</b></div></div></section>`;
 
