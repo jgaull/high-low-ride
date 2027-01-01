@@ -4,7 +4,7 @@ A page that says whether tonight's ride is on. It's on when the next day's low a
 
 Temperature and rain come from the National Weather Service. Wind comes from Open-Meteo, which is free for non-commercial use and asks for a credit on the page. The limits were tested on its archive, so changing the wind source means testing them again.
 
-- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and temperatures also appear as text in `public/index.html` and `public/app.js`, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the pictures in `public/instagram/`.
+- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and limits also appear as text in `public/index.html`, `public/app.js`, `src/instagram.js` and the pictures in `public/instagram/`, and the place and times in `src/email.js` and `public/instagram.html`.
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
@@ -14,7 +14,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and two of its pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and three of its pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
@@ -60,11 +60,11 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Instagram
 
-Off until the secret below is set. Each post is an album of three pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
+Off until the secret below is set. Each post is an album of four pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
 
 On a ride day, unless the first page is a video, the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
 
-The other two are in `public/instagram/`: one made from the page's own section about the ride, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If that section changes, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
+The other three are in `public/instagram/`: two made from the page's own sections about the ride and about what a High Low is, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If either section changes, including the limits in it, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
 
 ### The video
 

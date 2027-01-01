@@ -73,7 +73,8 @@ export async function picture(db, pathname) {
 // Instagram crops every page to the shape of the first, so they're all 1080 by 1350.
 const pages = (date) => [
   [date, 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.'],
-  ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of bicycles and warm nights in the city. Meet at 7:30 p.m. at Duboce Park. Roll out at 8 p.m. with lights and something to share. Half riding, half chillin’. No rider left behind.'],
+  ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of warm nights in the city. Only if there’s a High Low. Meet at 7:30 p.m. at Duboce Park, at Duboce and Steiner. Roll out at 8 p.m. with lights and something to share. Half riding, half chillin’. No rider left behind. Any day: find out at 8 a.m. We’ll let you know the day of the ride.'],
+  ['what', 'What is a High Low? One of those rare warm nights in San Francisco. You can shed one of your layers without fear of freezing in Karl’s icy grasp. Warm: tomorrow’s low is 58° or warmer (a high low). Dry: 30% chance of rain or less. Calm: steady wind of 8 mph or less.'],
   ['next', 'Can’t make it? Join the next High Low Ride. Learn more at highlow.bike.'],
 ];
 
