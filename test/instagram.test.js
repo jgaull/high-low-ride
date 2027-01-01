@@ -131,3 +131,15 @@ test('real requests carry the token, and errors never show it', async (t) => {
   assert.match(text, /400: Bad token/);
   assert.doesNotMatch(text, /first/);
 });
+test('a page gets minutes, and a whole run still ends before the next one', async (t) => {
+  const { env } = await setup();
+  delete env.INSTAGRAM;
+  const waits = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { waits.push(ms); return new AbortController().signal; });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ id: '7', data: [{ id: '7', username: 'highlowridesf' }], status_code: 'FINISHED' }));
+  await post(env, at('15:00'));
+  const pages = waits.slice(1, 4), others = [waits[0], ...waits.slice(4)];
+  assert.deepEqual([pages.length, others.length], [3, 4]);
+  assert.ok(Math.min(...pages) >= 5 * 60_000);
+  assert.ok(Math.max(...pages) + others.reduce((a, b) => a + b) < 9 * 60_000);
+});
