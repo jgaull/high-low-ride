@@ -36,9 +36,8 @@ jobs:
       # The site only looks for the file's name, so nothing half-made may ever be uploaded.
       - name: Check the video
         run: |
-          made=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name,width,height,nb_read_frames -of csv=p=0 "$DATE.mp4")
-          echo "$made"
-          test "$made" = "h264,1080,1350,240"
+          ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name,width,height,nb_read_frames -of json "$DATE.mp4" |
+            jq --exit-status '.streams[0] | ., (.codec_name == "h264" and .width == 1080 and .height == 1350 and .nb_read_frames == "240")'
       # One release holds only the newest video. A file appears there once it's fully uploaded.
       - name: Upload it and delete older ones
         run: |
