@@ -1,7 +1,9 @@
--- One Instagram post per ride day. The container is Instagram's draft of the post; its status says whether it went out.
+-- One Instagram album per ride day. Containers are Instagram's drafts, one per page and one for the whole album. The
+-- album's status says whether it went out.
 CREATE TABLE IF NOT EXISTS instagram_posts (
   date TEXT PRIMARY KEY,
-  container TEXT, -- empty until Instagram accepts the draft, and again if it rejects it
+  pages TEXT, -- the pages' container IDs, comma-separated. Empty until Instagram accepts them all, and again if it rejects any
+  container TEXT, -- the album's, likewise
   picture TEXT, -- the JPEG in base64, until the post is up
   posted_at TEXT
 );

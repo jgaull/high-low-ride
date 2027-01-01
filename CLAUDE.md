@@ -29,19 +29,19 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/email.js` | Signups, CAPTCHA and emails |
 | `src/rsvp.js` | RSVPs and their count |
 | `src/text.js` | Text alerts, sent through Zapier |
-| `src/instagram.js` | The Instagram post on ride days: its picture, caption and token |
+| `src/instagram.js` | The Instagram post on ride days: its pages, caption and token |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
 | `test/` | Tests for `decide.js`, `email.js`, `rsvp.js`, `text.js` and `instagram.js`, one file each |
 | `dev.mjs`, `local-db.mjs`, `preview.js` | Local only, never deployed |
-| `social/` | Profile picture for social media accounts. The site doesn't use it |
+| `social/` | Profile picture for social media accounts, and the script that makes `public/instagram/`. The site doesn't use them |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 
 ## Conventions
 
 - One subject per file. A new subject gets a new file in `src/` with its own test file.
 - Look for an existing function before writing one. Each fact or rule has one home; import it.
-- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the Zapier message in the README too. Until that's fixed, search for the old value everywhere and change all of them together.
+- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the Zapier message in the README too. The pictures in `public/instagram/` repeat them as well, so remake those when the page's sections change. Until that's fixed, search for the old value everywhere and change all of them together.
 - Pass `now` and `db` in as arguments, as `src/` does, so tests can control them.
 - Comments say why, not what. Update the README and this file in the same change that makes them wrong.
 - What a deploy does, and what to do for migrations, secrets and settings, is under "Deploys" in [README.md](README.md).

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { localDb } from '../local-db.mjs';
 import { picture, post } from '../src/instagram.js';
 
@@ -7,7 +8,7 @@ const at = (t) => new Date(`2026-09-04T${t}:00Z`); // 15:00Z is 8 a.m.
 const JPEG = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
 // A pretend Instagram. `fail` maps a kind of request to what goes wrong with it, once.
 async function setup({ ride = 1, state = 'FINISHED' } = {}) {
-  const ig = { shots: [], state, posts: [], calls: [], drafts: 0, fail: {} };
+  const ig = { shots: [], albums: [], pages: 0, state, posts: [], calls: [], drafts: 0, fail: {} };
   const env = { DB: localDb(), SITE: 'https://test', INSTAGRAM_TOKEN: 'first', BROWSER: { quickAction: async (_action, options) => {
     ig.shots.push(options.url);
     const fail = ig.fail.picture;
@@ -21,7 +22,12 @@ async function setup({ ride = 1, state = 'FINISHED' } = {}) {
     if (fail === 'before') throw new Error('down');
     if (kind === 'refresh_access_token') return { access_token: `${params.access_token}+` };
     if (kind === 'me') return { user_id: '7' };
-    if (kind === 'media') return { id: `draft${++ig.drafts}` };
+    if (kind === 'media' && params.is_carousel_item) return { id: `page${++ig.pages}` };
+    if (kind === 'media') {
+      if (ig.fail.album > 0 && ig.fail.album--) throw new Error('pages not ready');
+      ig.albums.push(params);
+      return { id: `draft${++ig.drafts}` };
+    }
     if (kind === 'media_publish') {
       ig.posts.push(params.creation_id);
       ig.state = 'PUBLISHED';
@@ -38,10 +44,14 @@ test('a ride day is posted once, with the picture and the forecast', async () =>
   const { env, ig } = await setup();
   for (const t of ['15:00', '15:10', '20:00']) await post(env, at(t));
   assert.deepEqual(ig.posts, ['draft1']);
-  const { params } = ig.calls.find((c) => c.kind === 'media');
-  assert.equal(params.image_url, 'https://test/instagram/2026-09-04.jpg');
+  const made = ig.calls.filter((c) => c.params?.is_carousel_item).map((c) => c.params);
+  assert.deepEqual(made.map((p) => p.image_url), ['2026-09-04', 'ride', 'what', 'rare'].map((n) => `https://test/instagram/${n}.jpg`));
+  assert.ok(made.every((p) => p.alt_text && !p.caption));
+  assert.equal(ig.albums.length, 1);
+  assert.equal(ig.albums[0].media_type, 'CAROUSEL');
+  assert.equal(ig.albums[0].children, 'page1,page2,page3,page4');
   assert.deepEqual(ig.shots, ['https://test/instagram?date=2026-09-04']);
-  assert.match(params.caption, /low is 61°/);
+  assert.match(ig.albums[0].caption, /low is 61°/);
 });
 test('nothing is posted without a ride, too late, or without a token', async () => {
   for (const [ride, now, token] of [[0, at('15:00'), 'first'], [1, new Date('2026-09-05T02:00:00Z'), 'first'], [1, new Date('2026-09-05T15:00:00Z'), 'first'], [1, at('15:00'), undefined]]) {
@@ -70,6 +80,23 @@ test('Instagram can download the picture until the post is up', async () => {
   assert.equal(r.headers.get('Content-Type'), 'image/jpeg');
   assert.deepEqual(new Uint8Array(await r.arrayBuffer()), JPEG);
   for (const bad of ['/instagram/', '/instagram/2026-09-05.jpg', '/instagram/2026-09-04']) assert.equal((await get(bad)).status, 404);
+});
+test('pages that are slow to process are reused once, then replaced', async () => {
+  const { env, ig } = await setup();
+  ig.fail.album = 2;
+  await post(env, at('15:00'));
+  await post(env, at('15:10'));
+  assert.equal(ig.pages, 4);
+  await post(env, at('15:20'));
+  assert.equal(ig.pages, 8);
+  assert.equal(ig.albums[0].children, 'page5,page6,page7,page8');
+  assert.deepEqual(ig.posts, ['draft1']);
+});
+test('every page that never changes is a JPEG in the folder the site serves', async () => {
+  const { env, ig } = await setup();
+  await post(env, at('15:00'));
+  const names = ig.calls.filter((c) => c.params?.is_carousel_item).slice(1).map((c) => new URL(c.params.image_url).pathname);
+  for (const name of names) assert.equal(readFileSync(new URL(`../public${name}`, import.meta.url)).readUInt16BE(0), 0xffd8);
 });
 test('a slow draft is waited for and a rejected one is replaced', async () => {
   const { env, ig } = await setup({ state: 'IN_PROGRESS' });

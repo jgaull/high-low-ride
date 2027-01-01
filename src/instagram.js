@@ -85,32 +85,49 @@ export async function picture(db, pathname) {
   return new Response(Buffer.from(row.picture, 'base64'), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } });
 }
 
-async function publish(env, token, { date, low_f: low }, now) {
-  const setContainer = (id) => env.DB.prepare(
-    'INSERT INTO instagram_posts (date, container) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET container = excluded.container',
-  ).bind(date, id).run();
+// The album, in order. Only the first page changes; social/slides.mjs makes the others from the site.
+// Instagram crops every page to the shape of the first, so they're all 1080 by 1350.
+const pages = (date) => [
+  [date, 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.'],
+  ['ride', 'What is the High Low Ride? A San Francisco group ride that is a celebration of bicycles and warm nights in the city.'],
+  ['what', 'What is a High Low? One of those rare warm nights in San Francisco: warm, dry and calm.'],
+  ['rare', 'How rare is a High Low? It only happens about 12 nights a year, mostly in September and October.'],
+];
 
-  const saved = await env.DB.prepare('SELECT container, picture IS NOT NULL AS pictured FROM instagram_posts WHERE date = ?').bind(date).first();
-  let container = saved?.container;
+async function publish(env, token, { date, low_f: low }, now) {
+  const save = (drafts, album) => env.DB.prepare(
+    'INSERT INTO instagram_posts (date, pages, container) VALUES (?, ?, ?) ON CONFLICT(date) DO UPDATE SET pages = excluded.pages, container = excluded.container',
+  ).bind(date, drafts, album).run();
+
+  const saved = await env.DB.prepare('SELECT pages, container, picture IS NOT NULL AS pictured FROM instagram_posts WHERE date = ?').bind(date).first();
+  let { pages: drafts, container: album } = saved ?? {};
   if (!saved?.pictured) await makePicture(env, date);
   const { user_id: account } = await call(env, token, 'GET', `${VERSION}/me`, { fields: 'user_id' });
-  if (!container) {
-    container = (await call(env, token, 'POST', `${VERSION}/${account}/media`, {
-      image_url: `${site(env)}/instagram/${date}.jpg`,
-      caption: caption(low),
-      alt_text: 'Tonight we ride! Cyclists riding past a row of Victorians at sunset. Meet at Duboce Park at 7:30 p.m., roll out at 8 p.m.',
-    })).id;
-    await setContainer(container);
+  const draft = async (params) => (await call(env, token, 'POST', `${VERSION}/${account}/media`, params)).id;
+  if (!album) {
+    const retrying = Boolean(drafts);
+    drafts ??= (await Promise.all(pages(date).map(([name, alt]) => draft({
+      image_url: `${site(env)}/instagram/${name}.jpg`, is_carousel_item: 'true', alt_text: alt,
+    })))).join(',');
+    await save(drafts, null);
+    try {
+      album = await draft({ media_type: 'CAROUSEL', children: drafts, caption: caption(low) });
+    } catch (e) {
+      // The pages may just need longer to process, so they get a second run. After that, start over with new ones.
+      if (retrying) await save(null, null);
+      throw e;
+    }
+    await save(drafts, album);
   }
   // Asking before publishing is what prevents a double post: if an earlier try went out but its answer got lost,
   // the status is already PUBLISHED.
-  const { status_code: state } = await call(env, token, 'GET', `${VERSION}/${container}`, { fields: 'status_code' });
+  const { status_code: state } = await call(env, token, 'GET', `${VERSION}/${album}`, { fields: 'status_code' });
   if (state === 'IN_PROGRESS') return; // the next run picks it up
   if (state === 'ERROR' || state === 'EXPIRED') {
-    await setContainer(null);
+    await save(null, null);
     throw new Error(`the draft came back ${state}`);
   }
-  if (state === 'FINISHED') await call(env, token, 'POST', `${VERSION}/${account}/media_publish`, { creation_id: container });
+  if (state === 'FINISHED') await call(env, token, 'POST', `${VERSION}/${account}/media_publish`, { creation_id: album });
   else if (state !== 'PUBLISHED') throw new Error(`unknown draft status ${state}`);
   await env.DB.prepare('UPDATE instagram_posts SET posted_at = ?, picture = NULL WHERE date = ?').bind(now.toISOString(), date).run();
 }
