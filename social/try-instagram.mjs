@@ -28,6 +28,8 @@ async function askToken() {
 }
 
 const token = process.env.TRY_TOKEN_FOR_TESTS ?? await askToken();
+if (!token) { console.log('No token came through, so nothing was sent. Run it again, paste, then press Return.'); process.exit(1); }
+console.log(`Got a token, ${token.length} characters long.`);
 const { date } = localTime(new Date());
 let done = false;
 
