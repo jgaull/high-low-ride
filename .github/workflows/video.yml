@@ -1,0 +1,50 @@
+# Makes the animated first page of the Instagram post. src/video.js starts it when a ride is called, so it has no
+# timer: GitHub turns timers off after 60 days without activity, and rides can be further apart than that.
+name: Instagram video
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: The ride's date, like 2026-12-31
+        required: true
+
+permissions:
+  contents: write # to add the video to a release, where Instagram can download it
+
+concurrency:
+  group: instagram-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATE: ${{ inputs.date }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - name: Make the video
+        run: CHROME="$(command -v google-chrome)" node social/video.mjs "$DATE" "$DATE.mp4"
+      # The site only looks for the file's name, so nothing half-made may ever be uploaded.
+      - name: Check the video
+        run: |
+          made=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=codec_name,width,height,nb_read_frames -of csv=p=0 "$DATE.mp4")
+          echo "$made"
+          test "$made" = "h264,1080,1350,240"
+      # One release holds only the newest video. A file appears there once it's fully uploaded.
+      - name: Upload it and delete older ones
+        run: |
+          gh release view instagram > /dev/null 2>&1 || gh release create instagram --target main --prerelease \
+            --title "Instagram video" --notes "The latest ride's video. Made by video.yml, which replaces it each time."
+          gh release upload instagram "$DATE.mp4" --clobber
+          gh release view instagram --json assets --jq '.assets[].name' | while read -r name; do
+            if [ "$name" != "$DATE.mp4" ]; then gh release delete-asset instagram "$name" --yes; fi
+          done

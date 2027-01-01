@@ -31,11 +31,12 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 | `src/rsvp.js` | RSVPs and their count |
 | `src/text.js` | Text alerts, sent through Zapier |
 | `src/instagram.js` | The Instagram post on ride days: its account, pages and caption |
+| `src/video.js` | Having GitHub make that post's video, and checking that it's there |
 | `public/` | The page. Plain HTML, CSS and JavaScript, no build step |
 | `migrations/` | Database changes, numbered, each run once. Never edit one that's on `main` |
-| `test/` | Tests for `decide.js`, `email.js`, `resend.js`, `rsvp.js`, `text.js` and `instagram.js`, one file each |
+| `test/` | Tests for `decide.js`, `email.js`, `resend.js`, `rsvp.js`, `text.js` and `instagram.js`, one file each. `instagram.test.js` covers `video.js` too |
 | `dev.mjs`, `local-db.mjs`, `local-resend.mjs`, `preview.js` | Local only, never deployed |
-| `social/` | Profile picture for social media accounts, and the script that makes `public/instagram/`. The site doesn't use them |
+| `social/` | Profile picture for social media accounts, and the scripts that make the Instagram video and `public/instagram/`. The site doesn't use them, but `.github/workflows/video.yml` runs `video.mjs` |
 | `stations/` | Python research that picked the limits. The site doesn't use it |
 
 ## Conventions
