@@ -151,13 +151,20 @@ form button:disabled { opacity:.6; cursor:default; }
 .signup form button { background:#ffc36b; color:#331631; }
 .signup :is(input, button):focus-visible { outline:3px solid #fff6ea; outline-offset:2px; }
 #subscribed { margin-top:12px; font-weight:600; }
-#texts { margin-top:32px; }
-#textcode { display:block; flex:none; border-radius:10px; }
+/* The card copies the email box, and the code is as wide as the button, so they line up. */
+.signup form button { width:110px; padding:0; }
+#texts { max-width:560px; margin-top:28px; }
+#texts h3 { margin:0 0 6px; font:inherit; font-weight:700; } /* matches the Email address label */
+#texts .card { padding:11px 16px; border:2px solid #331631; border-radius:10px; background:#fff6ea; color:#331631; }
+#texts .small { margin-top:8px; }
+#textcode { display:block; margin-top:12px; border-radius:10px; }
+@media (min-width:400px) and (hover:hover) {
+  #texts:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) 110px; grid-template-rows:auto auto 1fr; column-gap:10px; }
+  #texts h3 { grid-column:1 / -1; }
+  #textcode { grid-area:2 / 2 / span 2; margin:0; }
+}
 /* A phone can't scan its own screen, so touch screens only get the link. */
 @media (hover:none) { #textcode, #scan { display:none; } }
-@media (hover:hover) { #texts:not([hidden]) { display:flex; flex-wrap:wrap; gap:20px 28px; align-items:center; } #texts > div { flex:1 1 260px; } }
-#texts h3 { margin:0 0 6px; font:inherit; font-weight:700; } /* matches the Email address label */
-#texts .small { margin-top:8px; }
 #textlink { font-weight:700; white-space:nowrap; }
 /* The confirm and unsubscribe pages. */
 .plain h1 { font-size:clamp(40px,8vw,72px); }
