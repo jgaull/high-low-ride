@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
 import { caption, makePicture, pages, useVideo } from './instagram.js';
-import { videoReady, videoUrl } from './video.js';
+import { videoUrl } from './video.js';
 
 // Short, because Instagram's turn comes after this and has to end before the next run.
 const DOWNLOAD_TIMEOUT = 15_000, UPLOAD_TIMEOUT = 30_000;
@@ -37,10 +37,9 @@ async function download(date) {
 // The first page of the Instagram album: the video, or the picture if there's no video. Null while it's still being made.
 async function firstPage(env, { date, decided_at: decided }, now) {
   const saved = await env.DB.prepare('SELECT video, picture FROM instagram_posts WHERE date = ?').bind(date).first();
-  let video = await useVideo(env, date, saved?.video, (now - new Date(decided)) / 60_000);
+  // Only says yes for the first 25 minutes, so a video that won't download or that Discord refuses gives way to the picture.
+  const video = await useVideo(env, date, saved?.video, (now - new Date(decided)) / 60_000);
   if (video === null) return null;
-  // Too late to wait for a video, but if Instagram has it, so should a late post here.
-  if (!video && saved?.video === 'used') video = await videoReady(date).catch(() => false);
   const [[, alt]] = pages(date);
   if (video) return { name: `${date}.mp4`, type: 'video/mp4', alt, data: await download(date) };
   return { name: `${date}.jpg`, type: 'image/jpeg', alt, data: saved?.picture ? Buffer.from(saved.picture, 'base64') : await makePicture(env, date) };

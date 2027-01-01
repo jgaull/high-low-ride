@@ -95,16 +95,33 @@ test('a video that is not there in time is swapped for the picture', async (t) =
   await postToDiscord(env, at('15:25'));
   assert.equal(out[0].file.name, `${DATE}.jpg`);
 });
-test('a late post has what Instagram has', async (t) => {
-  const gh = github(t);
-  gh.ready = true;
-  for (const [video, first] of [['used', `${DATE}.mp4`], ['failed', `${DATE}.jpg`], [null, `${DATE}.jpg`]]) {
-    const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
-    await env.DB.prepare('INSERT INTO instagram_posts (date, video, posted_at) VALUES (?, ?, ?)').bind(DATE, video, at('15:20').toISOString()).run();
-    await postToDiscord(env, at('18:00'));
-    assert.equal(out[0].file.name, first);
+test('a video that keeps failing is swapped for the picture, even if Instagram has it', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  for (const video of ['asked', 'used']) {
+    for (const broken of ['download', 'upload']) {
+      const tried = [], posted = [];
+      const { env } = await setup({ GITHUB_TOKEN: 'token', DISCORD: async (_address, _message, file) => {
+        tried.push(file.name);
+        if (file.type === 'video/mp4') throw new Error('Discord answered 413');
+        posted.push(file.name);
+      } });
+      t.mock.method(globalThis, 'fetch', async (_url, { method } = {}) => (broken === 'download' && method !== 'HEAD' ? new Response('', { status: 500 }) : new Response(method === 'HEAD' ? null : 'the video')));
+      await env.DB.prepare('INSERT INTO instagram_posts (date, video) VALUES (?, ?)').bind(DATE, video).run();
+      for (const time of ['15:00', '15:10', '15:20']) await postToDiscord(env, at(time));
+      assert.deepEqual(posted, [], `${video}, ${broken}`);
+      assert.equal(tried.length, broken === 'upload' ? 3 : 0);
+      await postToDiscord(env, at('15:30'));
+      await postToDiscord(env, at('15:40'));
+      assert.deepEqual(posted, [`${DATE}.jpg`], `${video}, ${broken}`);
+    }
   }
-  assert.equal(gh.started, 0);
+});
+test('the picture goes out right away if Instagram turned the video down', async (t) => {
+  github(t).ready = true;
+  const { env, out } = await setup({ GITHUB_TOKEN: 'token' });
+  await env.DB.prepare("INSERT INTO instagram_posts (date, video) VALUES (?, 'failed')").bind(DATE).run();
+  await postToDiscord(env, at('15:10'));
+  assert.equal(out[0].file.name, `${DATE}.jpg`);
 });
 test('a failure at any step does not throw, and is retried', async (t) => {
   t.mock.method(console, 'error', () => {});
