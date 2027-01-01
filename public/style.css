@@ -47,6 +47,7 @@ a:focus-visible { outline:3px solid #ffe08a; outline-offset:4px; border-radius:4
 #when { padding:4px 0; font-weight:700; }
 .name, .answer { position:relative; text-shadow:0 1px 18px rgb(20 25 60 / .35); }
 .name { font-size:21px; }
+.name a { display:inline-block; padding:11px 0; margin:-11px 0; text-decoration:none; } /* a full-size tap target that takes no extra room */
 .answer { --detail:clamp(18px,2vw,22px); margin-top:clamp(28px,6svh,64px); max-width:680px; }
 h1 { font-size:clamp(50px,13.5vw,104px); letter-spacing:-.015em; }
 .detail { margin-top:16px; white-space:pre-line; font-size:var(--detail); line-height:1.4; font-weight:600; max-width:32ch; text-shadow:0 1px 3px rgb(20 25 60 / .5), 0 0 16px rgb(20 25 60 / .35); }
