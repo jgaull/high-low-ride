@@ -1,4 +1,5 @@
 import { status, tick } from './decide.js';
+import { postToDiscord } from './discord.js';
 import { confirmPage, isHuman, notify, subscribe, tidy } from './email.js';
 import { picture, post } from './instagram.js';
 import { forget, goingLink, rsvp, rsvps } from './rsvp.js';
@@ -27,6 +28,7 @@ export default {
     await notify(env);
     await tidy(env);
     await forget(env.DB);
+    await postToDiscord(env);
     await post(env); // last, because Instagram can take minutes
   },
 };

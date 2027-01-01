@@ -10,6 +10,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/email.js`: signups, and the email that goes out when the ride is on.
 - `src/resend.js`: everything we ask of Resend, which sends the emails and keeps the list. See “Email list” below.
 - `src/text.js`: tells Zapier to text the group when the ride is on. See “Text alerts” below.
+- `src/discord.js`: the Discord post that goes out when the ride is on. See “Discord” below.
 - `src/rsvp.js`: the RSVP button and its count, which only show when the ride is on. People are told apart by a random ID in a cookie, or by their link in the ride email, so someone using two devices without the link counts twice. No names are kept, and each night’s RSVPs are deleted the next day.
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
@@ -23,7 +24,7 @@ Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](
 
 `npm run dev`, then open the address it prints, usually http://localhost:8787. Needs Node 24 or newer and no installs.
 The switch at the bottom of the page shows the real call, a ride day, a no-ride day, the undecided look before 8 a.m. or the “Uh-oh” look when it’s past 8 and there’s no forecast. The no-ride and undecided looks have a second switch for tonight’s weather. All but the real call use made-up weather. The local server adds it from `preview.js`, so it never goes online. If you first start the server after 8 a.m., the real call is “Uh-oh” for the rest of the day.
-`npm test` checks the lock, the emails, the texts, the RSVPs and the Instagram post. The local server prints emails and Instagram posts in the terminal instead of sending them, and forgets its email list when it stops. Open `/instagram?date=2026-12-31` to see the picture for a date.
+`npm test` checks the lock, the emails, the texts, the RSVPs, and the Discord and Instagram posts. The local server prints emails, Discord posts and Instagram posts in the terminal instead of sending them, and forgets its email list when it stops. Open `/instagram?date=2026-12-31` to see the picture for a date.
 
 ## Put it online (Cloudflare)
 
@@ -57,6 +58,14 @@ Keep both messages under 160 plain characters, or each one costs double. Text-Em
 Then run `npx wrangler secret put ZAPIER_EMAIL` with the address the Zap gives you. Anyone who has it can set off a text to the whole group, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn texts off, delete it.
 
 The number is `TEXT_NUMBER` in `src/config.js`.
+
+## Discord
+
+Off until the secret below is set. On a ride day the Worker posts once to one Discord channel, soon after 8 a.m. If Discord doesn’t answer, it tries again every 10 minutes until 7 p.m. The post never pings anyone; people who want an alert can turn on notifications for the channel. It’s free.
+
+To set it up, open the channel’s settings in Discord, then Integrations → Webhooks → New Webhook. The name and picture you give it are what the posts show. Copy its URL, then run `npx wrangler secret put DISCORD_WEBHOOK` and paste it in. Set before 7 p.m. on a ride day, it posts within 10 minutes.
+
+Anyone who has the URL can post to the channel, so treat it like a password. It isn’t in `wrangler.jsonc`, because the site works without it. To turn posts off, delete the secret. If the URL leaks, delete the webhook in Discord and make another.
 
 ## Instagram
 
