@@ -6,7 +6,7 @@ export const FROM = 'High Low Ride <ride@highlow.bike>';
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Duboce+Ave+%26+Steiner+St%2C+San+Francisco%2C+CA'; // same as the Meet card
 const DAY = 86_400_000;
 
-const site = (env) => env.SITE ?? 'https://highlow.bike';
+export const site = (env) => env.SITE ?? 'https://highlow.bike';
 
 // A line is a string, or { text, html } when the two versions differ.
 const layout = (lines, [label, url], foot) => ({

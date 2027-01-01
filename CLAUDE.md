@@ -42,7 +42,7 @@ A Cloudflare Worker and a static page that say whether tonight's ride is on, liv
 
 - One subject per file. A new subject gets a new file in `src/` with its own test file.
 - Look for an existing function before writing one. Each fact or rule has one home; import it.
-- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the Zapier message in the README too. The pictures in `public/instagram/` repeat some as well, so remake those when the page's section about the ride changes. Until that's fixed, search for the old value everywhere and change all of them together.
+- The place, times and limits in `src/config.js` are repeated as text in `public/index.html`, `public/app.js` and the README, and the place and times in `src/email.js`, `src/instagram.js`, `public/instagram.html` and the Zapier message in the README too. The pictures in `public/instagram/` repeat some as well, so when the page's section about the ride changes, remake those and update their alt text in `src/instagram.js`. Until that's fixed, search for the old value everywhere and change all of them together.
 - Pass `now` and `db` in as arguments, as `src/` does, so tests can control them.
 - Comments say why, not what. Update the README and this file in the same change that makes them wrong.
 - What a deploy does, and what to do for migrations, secrets and settings, is under "Deploys" in [README.md](README.md).

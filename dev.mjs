@@ -49,7 +49,7 @@ const server = createServer(async (req, res) => {
   const headers = { 'Content-Type': r.headers.get('content-type') ?? 'text/plain' };
   for (const name of ['Location', 'Set-Cookie']) if (r.headers.has(name)) headers[name] = r.headers.get(name);
   res.writeHead(r.status, headers);
-  res.end(await r.text());
+  res.end(Buffer.from(await r.arrayBuffer()));
 });
 
 // Several agents can run this at once, each in its own worktree, so a busy port means trying the next one.

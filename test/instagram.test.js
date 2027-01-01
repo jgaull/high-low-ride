@@ -143,3 +143,13 @@ test('a page gets minutes, and a whole run still ends before the next one', asyn
   assert.ok(Math.min(...pages) >= 5 * 60_000);
   assert.ok(Math.max(...pages) + others.reduce((a, b) => a + b) < 9 * 60_000);
 });
+test('a picture from a day that never got posted is cleared on the next ride day', async () => {
+  const { env, ig } = await setup({ state: 'IN_PROGRESS' });
+  await post(env, at('15:00'));
+  const kept = async () => (await env.DB.prepare('SELECT date FROM instagram_posts WHERE picture IS NOT NULL').all()).results.map((r) => r.date);
+  assert.deepEqual(await kept(), ['2026-09-04']);
+  await env.DB.prepare("INSERT INTO decisions VALUES ('2026-09-09', 1, 61, 0, 5, 'x')").run();
+  await post(env, new Date('2026-09-09T15:00:00Z'));
+  assert.deepEqual(await kept(), ['2026-09-09']);
+  assert.equal(ig.posts.length, 0);
+});

@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { RIDE } from './config.js';
 import { localTime } from './decide.js';
+import { site } from './email.js';
 
 const API = 'https://graph.facebook.com';
 const VERSION = 'v27.0';
@@ -38,8 +39,6 @@ Meet up at Duboce Park at 7:30 p.m., at Duboce and Steiner. Roll out at 8 p.m.
 
 Bring lights and something to share. RSVP at highlow.bike`;
 
-const site = (env) => env.SITE ?? 'https://highlow.bike';
-
 // A screenshot of public/instagram.html with the ride's date on it. It's saved, so Instagram's download, or anyone
 // else's, can't use up the browser time.
 async function makePicture(env, date) {
@@ -51,6 +50,8 @@ async function makePicture(env, date) {
   });
   const jpeg = Buffer.from(await r.arrayBuffer());
   if (!r.ok || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error(`the picture failed: ${r.status} ${jpeg.toString('utf8', 0, 200)}`);
+  // Posting clears the picture, but a day that never got posted leaves its own behind.
+  await env.DB.prepare('UPDATE instagram_posts SET picture = NULL WHERE date < ?').bind(date).run();
   await env.DB.prepare(
     'INSERT INTO instagram_posts (date, picture) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET picture = excluded.picture',
   ).bind(date, jpeg.toString('base64')).run();
