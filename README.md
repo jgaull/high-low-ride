@@ -4,7 +4,7 @@ A page that says whether tonight's ride is on. It's on when the next day's low a
 
 Temperature and rain come from the National Weather Service. Wind comes from Open-Meteo, which is free for non-commercial use and asks for a credit on the page. The limits were tested on its archive, so changing the wind source means testing them again.
 
-- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and limits also appear as text in `public/index.html`, `public/app.js`, `src/instagram.js` and the pictures in `public/instagram/`, and the place and times in `src/email.js` and `public/instagram.html`.
+- `src/config.js`: place, coordinates, temperature, rain and wind limits, and decision times. The place, times and limits also appear as text in `public/index.html`, `public/app.js`, `src/instagram.js` and the pictures in `public/instagram/`, and the place and times in `src/email.js`, `public/instagram.html` and `social/post-intro.mjs`.
 - `src/decide.js`: the forecast check and the once-a-day lock. If the weather service is down at 8 a.m., the call uses the last forecast, as long as it’s less than 24 hours old. Without one there’s no ride, and the page says “Uh-oh” until midnight. A forecast that comes in after 8 doesn’t change that.
 - The `forecast_history` table keeps the 8 a.m. forecast for every night ahead, one row per night. Nothing reads it yet. It’s there so that, matched with the `decisions` table, it can show how often a forecast some days out turned into a ride.
 - `src/email.js`: signups, and the email that goes out when the ride is on.
@@ -15,7 +15,7 @@ Temperature and rain come from the National Weather Service. Wind comes from Ope
 - `src/instagram.js`: the Instagram post that goes out when the ride is on. See “Instagram” below.
 - `src/video.js`: has GitHub make the video for that post, and checks whether it’s there yet.
 - `public/`: the page and its animated scene. Before the call, or when there’s no ride, the background shows tonight’s forecast by the same limits: rainy, foggy if it’s only too cold or windy, or a nice day if nothing’s wrong.
-- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and pictures (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
+- `social/`: the profile picture for social media accounts, and the scripts that make the Instagram video and pictures and post the “What is the High Low Ride?” album (see “Instagram” below). The website doesn’t use them. To change the profile picture, edit `profile.svg`, then run `rsvg-convert -w 1024 social/profile.svg -o social/profile.png` (from librsvg) to make the picture you upload.
 - `stations/`: the scripts used to pick the limits from past weather. The website doesn’t use them, and their downloaded data isn’t included.
 
 Agents working on this start with [CLAUDE.md](CLAUDE.md) and [docs/workflow.md](docs/workflow.md).
@@ -89,7 +89,9 @@ To see one without posting it: start the site, then run `node social/video.mjs 2
 
 ### The “What is the High Low Ride?” album
 
-A separate album that isn’t about any one ride, for when the account needs something to show: a sunset video, what a High Low is, how rare it is, and where to sign up. Nothing posts it. Most of its words come from the page’s own sections; the rest are at the top of `social/intro.mjs`. To remake it after the art or the words change, start the site, then run `node social/intro.mjs` with the address it printed. The files go in `social/intro/`, which isn’t in Git. Needs Google Chrome and ffmpeg.
+A separate album that isn’t about any one ride, for when the account needs something to show: a sunset video, what a High Low is, how rare it is, and where to sign up. Most of its words come from the page’s own sections; the rest are at the top of `social/intro.mjs`. To remake it after the art or the words change, start the site, then run `node social/intro.mjs` with the address it printed. The files go in `social/intro/`, which isn’t in Git. Needs Google Chrome and ffmpeg.
+
+To post it, look at the files, then run `node social/post-intro.mjs instagram` or `node social/post-intro.mjs discord` in a terminal. It asks for the Instagram token or the Discord webhook URL, which it doesn’t save, and gets the post ready. Nothing is posted until you type `post`. Instagram can only take files from a web address, so they sit on a public release of this repository, `instagram-intro`, while it runs. The caption and the descriptions for blind people are in the script, so if the words on the cards change, change those too. Posting to Instagram needs the [GitHub CLI](https://cli.github.com), signed in.
 
 ### The account
 

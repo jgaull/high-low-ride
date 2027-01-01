@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDb } from '../local-db.mjs';
-import { postToDiscord } from '../src/discord.js';
+import { postToDiscord, webhook } from '../src/discord.js';
 import { pages, post } from '../src/instagram.js';
 
 const WEBHOOK = 'https://discord.example/api/webhooks/1/made-up';
@@ -182,4 +182,16 @@ test('the webhook gets the file the way Discord expects, and its address stays o
   assert.equal(lines.length, 3);
   assert.match(lines[0], /404/);
   for (const line of lines) assert.doesNotMatch(line, /made-up/);
+});
+
+test('the webhook can send several files in one message, in order', async (t) => {
+  const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+  const file = (name, type) => ({ name, type, alt: `about ${name}`, data: Buffer.from(name) });
+  await webhook(WEBHOOK, { content: 'hi' }, [file('1.mp4', 'video/mp4'), file('2.jpg', 'image/jpeg')]);
+  const { body } = fetched.mock.calls[0].arguments[1];
+  assert.deepEqual(JSON.parse(body.get('payload_json')), { content: 'hi', attachments: [
+    { id: 0, filename: '1.mp4', description: 'about 1.mp4' }, { id: 1, filename: '2.jpg', description: 'about 2.jpg' },
+  ] });
+  assert.equal(body.get('files[0]').type, 'video/mp4');
+  assert.equal(await body.get('files[1]').text(), '2.jpg');
 });

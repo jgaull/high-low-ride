@@ -5,8 +5,8 @@ import { site } from './email.js';
 import { startVideo, videoReady, videoUrl } from './video.js';
 
 const API = 'https://graph.facebook.com';
-const VERSION = 'v27.0';
-const ACCOUNT = 'highlowridesf';
+export const VERSION = 'v27.0';
+export const ACCOUNT = 'highlowridesf';
 // Instagram downloads each page before it answers, which can take minutes. The pages go at once and the other five
 // requests one by one, so a run ends before the next one, 10 minutes later, could post the same album.
 const PAGE_TIMEOUT = 5 * 60_000, TIMEOUT = 40_000;
@@ -25,10 +25,10 @@ async function graph(token, method, path, params = {}) {
   return body;
 }
 // Local dev and tests swap in their own env.INSTAGRAM, so they never post for real.
-const call = (env, ...args) => (env.INSTAGRAM ?? graph)(...args);
+export const call = (env, ...args) => (env.INSTAGRAM ?? graph)(...args);
 
 // The token can belong to a business with several accounts, so never just take the first.
-async function accountId(env, token) {
+export async function accountId(env, token) {
   const { data = [] } = await call(env, token, 'GET', `${VERSION}/me/assigned_instagram_accounts`, { fields: 'id,username' });
   const account = data.find((a) => a.username === ACCOUNT);
   if (!account) throw new Error(`the token has no access to ${ACCOUNT}`);
