@@ -9,7 +9,7 @@ const slides = ['ride', 'next']; // each is the class of a section
 // Half of 1080 by 1350, drawn at double size, which is about how big it looks on a phone.
 const WIDE = 540, HIGH = 675;
 const css = `
-  body > :not(main), section, .skip { display:none !important; }
+  body > :not(main), section { display:none !important; }
   main { margin:0; padding:0; }
   a { text-decoration:none; }
   .slide { display:flex !important; flex-direction:column; justify-content:center; align-items:stretch; gap:0; width:${WIDE}px; height:${HIGH}px; padding:34px 38px !important; }
@@ -20,25 +20,25 @@ const css = `
   .slide .cards b { font-size:35px; }
   .slide .cards p { text-wrap:balance; font-size:19px; line-height:1.35; }
   .slide .cards strong { font-size:23px; }
+  .slide.ride { padding-inline:34px !important; }
+  .slide.ride h2 { font-size:56px; }
+  .slide.ride h2 + p { margin-top:10px; font-size:20px; }
+  .slide.ride .cards { gap:9px; margin-top:18px; }
+  .slide.ride .cards > div { grid-template-columns:128px minmax(0,1fr); gap:14px; padding:9px 16px; }
+  .slide.ride .cards b { font-size:31px; }
+  .slide.ride .cards p { font-size:17px; }
+  .slide.ride .cards strong { font-size:22px; }
+  .slide.ride .cards strong ~ a { padding:0; }
   .slide.next { background:#ffc36b; color:#331631; }
   .slide.next .cards > div { display:block; padding:28px 24px 32px; background:#ffe3b8; border-color:#ffe3b8; }
   .slide.next .cards p { font-size:23px; font-weight:700; }
   .slide.next .cards b { display:block; margin-top:12px; font-size:59px; }`;
-// Left off the ride page, so the other cards can be big.
-const skip = ['Only if', 'Any day'];
 // The one page that isn't on the site.
 const next = `<section class="next"><h2>Can’t make it?</h2><p>Join the next High Low Ride.</p><div class="cards"><div><p>Learn more at</p><b>highlow.bike</b></div></div></section>`;
 
 await withPage({ url: site, width: WIDE, height: HIGH, scale: 2, ready: "document.readyState === 'complete'" }, async ({ page, run }) => {
   await run(`document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${css}</style>`)})`);
-  await run(`{
-    document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(next)});
-    for (const title of ${JSON.stringify(skip)}) {
-      const card = [...document.querySelectorAll('.ride .cards > div')].find((c) => c.querySelector('b').textContent === title);
-      if (!card) throw new Error('The site has no card called ' + title);
-      card.classList.add('skip');
-    }
-  }`);
+  await run(`document.querySelector('main').insertAdjacentHTML('beforeend', ${JSON.stringify(next)})`);
   for (const name of slides) {
     const problem = await run(`(async () => {
       document.querySelector('.slide')?.classList.remove('slide');
