@@ -61,7 +61,7 @@ The number is `TEXT_NUMBER` in `src/config.js`.
 
 ## Discord
 
-Off until the secret below is set. On a ride day the Worker posts once to one Discord channel, soon after 8 a.m. If Discord doesn’t answer, it tries again every 10 minutes until 7 p.m. The post never pings anyone; people who want an alert can turn on notifications for the channel. It’s free.
+Off until the secret below is set. On a ride day the Worker posts once to one Discord channel, with the first page and the caption of the Instagram post (see “Instagram” below): the video if that’s set up, or else the picture. Only the RSVP part of the caption differs, because links work in Discord. It works without Instagram being set up. It goes out as soon as that’s ready: a few minutes after 8 a.m. with the picture, or up to half an hour after with the video. If anything fails, it tries again every 10 minutes until 7 p.m., with the picture once it’s 25 minutes after the call. If Instagram turns the video down, Discord may already have it while Instagram gets the picture, and the other way around. The post never pings anyone; people who want an alert can turn on notifications for the channel. It’s free.
 
 To set it up, open the channel’s settings in Discord, then Integrations → Webhooks → New Webhook. The name and picture you give it are what the posts show. Copy its URL, then run `npx wrangler secret put DISCORD_WEBHOOK` and paste it in. Set before 7 p.m. on a ride day, it posts within 10 minutes.
 
@@ -71,7 +71,7 @@ Anyone who has the URL can post to the channel, so treat it like a password. It 
 
 Off until the secret below is set. Each post is an album of four pages. Only the first changes: it has the date on it, and it’s a video if that’s set up (see “The video” below) or else a picture.
 
-On a ride day, unless the first page is a video, the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The finished picture sits in the database until the post is up, or until the next ride day if it never goes up.
+On a ride day, unless the first page is a video, the Worker makes the first picture, gives it an address on this site, and Instagram downloads it from there. The picture is a screenshot of `public/instagram.html` with the day's date on it, taken by Cloudflare's [Browser Run](https://developers.cloudflare.com/browser-run/). The free plan includes 10 minutes of it a day and stops rather than charging for more. The Discord post uses the same picture, and whichever post needs it first makes it. It sits in the database until the Instagram post is up, or until the next one is made if Instagram is off, never posts, or posted before Discord did.
 
 The other three are in `public/instagram/`: two made from the page's own sections about the ride and about what a High Low is, and one that sends people who can't make it to highlow.bike. Links in posts can't be tapped, so keep the address in the account's bio. **If either section changes, including the limits in it, remake them:** start the site, then run `node social/slides.mjs` with the address it printed. Needs Google Chrome. Then update their descriptions for blind people, `pages` in `src/instagram.js`, to match.
 

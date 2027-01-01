@@ -12,7 +12,7 @@ const env = {
   ZAPIER_EMAIL: 'zapier@example.com',
   DISCORD_WEBHOOK: 'local',
   // Discord posts are printed here instead of sent.
-  DISCORD: async (_address, { content }) => console.log(`\n--- Discord\n${content}\n---`),
+  DISCORD: async (_address, { content }, file) => console.log(`\n--- Discord\n${content}\n[${file.name}, ${file.data.byteLength} bytes]\n---`),
   INSTAGRAM_TOKEN: 'local',
   // Instagram posts are printed here instead of sent.
   INSTAGRAM: async (_token, _method, path, params) => {

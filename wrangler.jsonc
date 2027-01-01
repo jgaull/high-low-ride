@@ -6,7 +6,7 @@
   "assets": { "directory": "./public" },
   // Cron runs in UTC, so check every 10 minutes; the code works out San Francisco time.
   "triggers": { "crons": ["*/10 * * * *"] },
-  // Takes the picture for the Instagram post.
+  // Takes the picture for the Instagram and Discord posts.
   "browser": { "binding": "BROWSER" },
   "d1_databases": [
     { "binding": "DB", "database_name": "high-low-ride", "database_id": "49f6f31f-7115-4b14-81ee-ba6c4776cfd7" }
